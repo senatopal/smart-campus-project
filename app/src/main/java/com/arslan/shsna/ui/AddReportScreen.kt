@@ -144,7 +144,9 @@ fun AddReportScreen(
                             title = title,
                             description = description,
                             type = selectedType,
-                            status = "AÇIK"
+                            status = "AÇIK",
+                            latitude = 39.90,
+                            longitude = 41.27
                         )
 
                         db.reportDao().insertReport(newReport)

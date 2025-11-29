@@ -25,5 +25,11 @@ data class ReportEntity(
     val status: String = "AÇIK", // varsayılan: AÇIK, İNCELENİYOR, ÇÖZÜLDÜ
 
     @ColumnInfo(name = "created_at")
-    val createdAt: Long = System.currentTimeMillis() // Sıralama için zaman damgası
+    val createdAt: Long = System.currentTimeMillis(), // Sıralama için zaman damgası
+
+    @ColumnInfo(name = "latitude")
+    val latitude: Double = 0.0, // Varsayılan 0.0 (Harita seçilmezse)
+
+    @ColumnInfo(name = "longitude")
+    val longitude: Double = 0.0
 )

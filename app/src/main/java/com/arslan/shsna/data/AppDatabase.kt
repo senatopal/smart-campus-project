@@ -14,7 +14,7 @@ import com.arslan.shsna.data.entity.UserEntity
         [
             UserEntity::class,
             ReportEntity::class]
-    , version = 2)
+    , version = 3)
 
 abstract class AppDatabase : RoomDatabase() {
 
