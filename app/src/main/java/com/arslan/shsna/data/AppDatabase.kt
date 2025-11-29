@@ -17,7 +17,7 @@ import com.arslan.shsna.data.entity.UserEntity
             ReportEntity::class,
         ]
     , version = 5,
-    exportSchema = true
+    exportSchema = false
 )
 
 abstract class AppDatabase : RoomDatabase() {
