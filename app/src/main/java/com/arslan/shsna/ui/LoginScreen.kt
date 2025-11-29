@@ -14,7 +14,10 @@ import com.arslan.shsna.data.AppDatabase
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScreen() {
+fun LoginScreen(
+    onLoginSuccess: () -> Unit, // Giriş başarılı olursa
+    onNavigateToRegister: () -> Unit // Kayıt linkine basarsa
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -86,7 +89,7 @@ fun LoginScreen() {
         Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(onClick = {
-            //todo kayıt ekranı
+            onNavigateToRegister()
         }) {
             Text("Hesabın yok mu? Kayıt Ol")
         }

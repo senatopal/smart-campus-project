@@ -17,7 +17,10 @@ import com.arslan.shsna.data.entity.UserEntity
 import kotlinx.coroutines.launch
 
 @Composable
-fun RegisterScreen() {
+fun RegisterScreen(
+    onRegisterSuccess: () -> Unit, // Kayıt bitince
+    onNavigateToLogin: () -> Unit  // Giriş linkine basarsa
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val db = AppDatabase.getDatabase(context)
@@ -115,7 +118,7 @@ fun RegisterScreen() {
                         db.userDao().insertUser(newUser)
                         Toast.makeText(context, "Kayıt Başarılı! Şimdi giriş yapabilirsin.", Toast.LENGTH_LONG).show()
 
-                        // todo kayıt ekranına geri dön
+                        onRegisterSuccess()
                     }
                 }
             },
@@ -127,7 +130,7 @@ fun RegisterScreen() {
         Spacer(modifier = Modifier.height(16.dp))
 
         // GİRİŞE DÖN LİNKİ
-        TextButton(onClick = { /* Giriş ekranına git */ }) {
+        TextButton(onClick = { onNavigateToLogin() }) {
             Text("Zaten hesabın var mı? Giriş Yap")
         }
     }
