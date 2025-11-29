@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arslan.shsna.SessionManager
 import com.arslan.shsna.data.AppDatabase
 import kotlinx.coroutines.launch
 
@@ -73,8 +74,8 @@ fun LoginScreen(
                     val user = db.userDao().login(email, password)
 
                     if (user != null) {
+                        SessionManager.saveUser(context, user.userId, user.fullName)
                         Toast.makeText(context, "Hoşgeldin ${user.fullName}", Toast.LENGTH_LONG).show()
-                        println("Giriş Başarılı: ${user.fullName} - Rol: ${user.role}")
                         onLoginSuccess()
                     } else {
                         Toast.makeText(context, "Hatalı e-posta veya şifre!", Toast.LENGTH_LONG).show()

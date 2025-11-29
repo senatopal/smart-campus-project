@@ -1,6 +1,10 @@
 package com.arslan.shsna.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,8 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.arslan.shsna.SessionManager
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
+import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,6 +36,40 @@ fun AddReportScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val db = AppDatabase.getDatabase(context)
+
+    val currentUserId = SessionManager.getUserId(context)
+
+    var latitude by remember { mutableStateOf(0.0) }
+    var longitude by remember { mutableStateOf(0.0) }
+    var locationMessage by remember { mutableStateOf("Konum seçilmedi") }
+
+    // Konum Servisi İstemcisi
+    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+
+    // İzin İsteme Aracı
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted ->
+            if (isGranted) {
+                // İzin verildi, konumu al
+                try {
+                    fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                        if (location != null) {
+                            latitude = location.latitude
+                            longitude = location.longitude
+                            locationMessage = "Konum Alındı: ${String.format("%.4f", latitude)}, ${String.format("%.4f", longitude)}"
+                        } else {
+                            locationMessage = "Konum açık değil veya bulunamadı."
+                        }
+                    }
+                } catch (e: SecurityException) {
+                    locationMessage = "Konum hatası: ${e.message}"
+                }
+            } else {
+                locationMessage = "Konum izni reddedildi."
+            }
+        }
+    )
 
     // Form Değişkenleri
     var title by remember { mutableStateOf("") }
@@ -128,8 +170,45 @@ fun AddReportScreen(
             )
 
             Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // 4. KAYDET BUTONU
+            // 4. KONUM ALMA BUTONU
+            Text("Konum Bilgisi", style = MaterialTheme.typography.labelLarge)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Button(
+                    onClick = {
+                        // İzin kontrolü
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                            // İzin zaten varsa direkt al
+                            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                                if (location != null) {
+                                    latitude = location.latitude
+                                    longitude = location.longitude
+                                    locationMessage = "Konum: ${String.format("%.4f", latitude)}, ${String.format("%.4f", longitude)}"
+                                } else {
+                                    locationMessage = "GPS açık mı? Konum alınamadı."
+                                }
+                            }
+                        } else {
+                            // İzin yoksa iste
+                            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                ) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Konumu Al")
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Text(text = locationMessage, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // 5. KAYDET BUTONU
             Button(
                 onClick = {
                     if (title.isBlank() || description.isBlank()) {
