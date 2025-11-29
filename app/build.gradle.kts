@@ -72,4 +72,5 @@ dependencies {
     ksp("androidx.room:room-compiler:$roomVersion")
 
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.play.services.location)
 }
