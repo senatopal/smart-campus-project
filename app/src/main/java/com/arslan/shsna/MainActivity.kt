@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.arslan.shsna.ui.HomeScreen
 import com.arslan.shsna.ui.LoginScreen
 import com.arslan.shsna.ui.RegisterScreen
 import com.arslan.shsna.ui.theme.SHSNATheme
@@ -29,8 +30,10 @@ class MainActivity : ComponentActivity() {
                         composable("login"){
                             LoginScreen(
                                 onLoginSuccess = {
-                                    //giriş başarılı olursa main screene git
-                                    println("giriş başarılı ana sayfaya yönlendiriliyor")
+                                    navController.navigate("home") {
+                                        // Geri tuşuna basınca tekrar login'e dönmesin diye stack'i temizle
+                                        popUpTo("login") { inclusive = true }
+                                    }
                                 },
                                 onNavigateToRegister = {
                                     navController.navigate("register")
@@ -48,6 +51,18 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToLogin = {
                                     //giriş yap textine basarsa geri dön
                                     navController.popBackStack()
+                                }
+                            )
+                        }
+                        composable("home") {
+                            HomeScreen(
+                                onNavigateToAddReport = {
+                                    // Buraya "add_report" ekranını yapınca yönlendireceğiz
+                                    println("Ekleme sayfasına gidilecek")
+                                },
+                                onReportClick = { reportId ->
+                                    // Buraya "detail" ekranını yapınca yönlendireceğiz
+                                    println("Detay sayfasına gidilecek: $reportId")
                                 }
                             )
                         }

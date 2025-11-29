@@ -75,7 +75,7 @@ fun LoginScreen(
                     if (user != null) {
                         Toast.makeText(context, "Hoşgeldin ${user.fullName}", Toast.LENGTH_LONG).show()
                         println("Giriş Başarılı: ${user.fullName} - Rol: ${user.role}")
-                        // TODO ana sayfaya yönlendir
+                        onLoginSuccess()
                     } else {
                         Toast.makeText(context, "Hatalı e-posta veya şifre!", Toast.LENGTH_LONG).show()
                     }
