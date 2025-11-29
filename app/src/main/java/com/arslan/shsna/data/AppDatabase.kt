@@ -33,8 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "campus_app_database"
-                ).fallbackToDestructiveMigration() // veritabanı değişince eskileri sil yenisini kur
-                    .build()
+                ).build()
                 INSTANCE = instance
                 instance
             }
