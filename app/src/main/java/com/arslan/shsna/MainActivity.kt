@@ -6,10 +6,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.arslan.shsna.ui.AddReportScreen
 import com.arslan.shsna.ui.HomeScreen
 import com.arslan.shsna.ui.LoginScreen
 import com.arslan.shsna.ui.RegisterScreen
@@ -57,13 +59,18 @@ class MainActivity : ComponentActivity() {
                         composable("home") {
                             HomeScreen(
                                 onNavigateToAddReport = {
-                                    // Buraya "add_report" ekranını yapınca yönlendireceğiz
-                                    println("Ekleme sayfasına gidilecek")
+                                    navController.navigate("add_report")
                                 },
                                 onReportClick = { reportId ->
                                     // Buraya "detail" ekranını yapınca yönlendireceğiz
                                     println("Detay sayfasına gidilecek: $reportId")
                                 }
+                            )
+                        }
+
+                        composable("add_report") {
+                            AddReportScreen(
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
 
