@@ -4,13 +4,22 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.arslan.shsna.data.dao.ReportDao
 import com.arslan.shsna.data.dao.UserDao
+import com.arslan.shsna.data.entity.ReportEntity
 import com.arslan.shsna.data.entity.UserEntity
 
-@Database(entities = [UserEntity::class], version = 1)
+@Database(
+    entities =
+        [
+            UserEntity::class,
+            ReportEntity::class]
+    , version = 2)
+
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
+    abstract fun reportDao(): ReportDao
 
     companion object {
         @Volatile
@@ -24,7 +33,8 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "campus_app_database"
-                ).build()
+                ).fallbackToDestructiveMigration() // veritabanı değişince eskileri sil yenisini kur
+                    .build()
                 INSTANCE = instance
                 instance
             }
