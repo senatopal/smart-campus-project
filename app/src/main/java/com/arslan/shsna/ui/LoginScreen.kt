@@ -1,16 +1,25 @@
 package com.arslan.shsna.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arslan.shsna.data.AppDatabase
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val db = AppDatabase.getDatabase(context)
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
@@ -50,8 +59,24 @@ fun LoginScreen() {
 
         Button(
             onClick = {
-                // todo Veritabanı işlemleri buraya gelecek
-                println("Email: $email, Şifre: $password")
+                // E-posta veya şifre boş mu kontrol et
+                if (email.isBlank() || password.isBlank()) {
+                    Toast.makeText(context, "Lütfen alanları doldurun", Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
+
+                scope.launch {
+                    // Veritabanından kullanıcıyı sorgula
+                    val user = db.userDao().login(email, password)
+
+                    if (user != null) {
+                        Toast.makeText(context, "Hoşgeldin ${user.fullName}", Toast.LENGTH_LONG).show()
+                        println("Giriş Başarılı: ${user.fullName} - Rol: ${user.role}")
+                        // TODO ana sayfaya yönlendir
+                    } else {
+                        Toast.makeText(context, "Hatalı e-posta veya şifre!", Toast.LENGTH_LONG).show()
+                    }
+                }
             },
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) {
