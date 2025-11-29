@@ -9,6 +9,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ReportDao {
 
+    // id'ye göre tek bir rapor getir
+    @Query("SELECT * FROM reports WHERE reportId = :reportId LIMIT 1")
+    suspend fun getReportById(reportId: Int): ReportEntity?
+
     // Rapor Ekle
     @Insert
     suspend fun insertReport(report: ReportEntity)

@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.arslan.shsna.ui.AddReportScreen
 import com.arslan.shsna.ui.HomeScreen
 import com.arslan.shsna.ui.LoginScreen
 import com.arslan.shsna.ui.RegisterScreen
+import com.arslan.shsna.ui.ReportDetailScreen
 import com.arslan.shsna.ui.theme.SHSNATheme
 
 class MainActivity : ComponentActivity() {
@@ -62,9 +65,21 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("add_report")
                                 },
                                 onReportClick = { reportId ->
-                                    // Buraya "detail" ekranını yapınca yönlendireceğiz
-                                    println("Detay sayfasına gidilecek: $reportId")
+                                    navController.navigate("detail/$reportId")
                                 }
+                            )
+                        }
+
+                        composable(
+                            route = "detail/{reportId}", // URL gibi düşün: detail/5
+                            arguments = listOf(navArgument("reportId") { type = NavType.IntType }) // reportId bir sayıdır
+                        ) { backStackEntry ->
+                            // URL'den ID'yi çekip ekrana veriyoruz
+                            val reportId = backStackEntry.arguments?.getInt("reportId") ?: 0
+
+                            ReportDetailScreen(
+                                reportId = reportId,
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
 

@@ -16,18 +16,9 @@ import com.arslan.shsna.data.entity.UserEntity
             UserEntity::class,
             ReportEntity::class,
         ]
-    , version = 4, // 3'tü 4 yaptık diyelim
-    exportSchema = true,
-    autoMigrations = [
-        AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5),
-        AutoMigration(from = 5, to = 6),
-        AutoMigration(from = 6, to = 7),
-        AutoMigration(from = 7, to = 8),
-        AutoMigration(from = 8, to = 9),
-        AutoMigration(from = 9, to = 10),
-
-    ])
+    , version = 5,
+    exportSchema = true
+)
 
 abstract class AppDatabase : RoomDatabase() {
 
@@ -46,7 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "campus_app_database"
-                ).build()
+                ).fallbackToDestructiveMigration().build()
                 INSTANCE = instance
                 instance
             }

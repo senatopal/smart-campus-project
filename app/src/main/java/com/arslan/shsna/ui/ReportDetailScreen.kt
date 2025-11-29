@@ -1,0 +1,167 @@
+package com.arslan.shsna.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.arslan.shsna.data.AppDatabase
+import com.arslan.shsna.data.entity.ReportEntity
+import java.text.SimpleDateFormat
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReportDetailScreen(
+    reportId: Int, // Dışarıdan gelen ID
+    onNavigateBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val db = AppDatabase.getDatabase(context)
+
+    // Rapor verisini tutacak değişken
+    var report by remember { mutableStateOf<ReportEntity?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
+
+    // Ekran açılınca veriyi çek
+    LaunchedEffect(reportId) {
+        report = db.reportDao().getReportById(reportId)
+        isLoading = false
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Bildirim Detayı") },
+                navigationIcon = {
+                    IconButton(onClick = { onNavigateBack() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Geri")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else if (report == null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Hata: Bildirim bulunamadı.")
+            }
+        } else {
+            // Veri Geldiyse Göster
+            val item = report!! // Kesin var eminiz
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // DURUM ETİKETİ (AÇIK/ÇÖZÜLDÜ)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = item.type,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.Gray
+                    )
+
+                    Surface(
+                        color = if (item.status == "AÇIK") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = item.status,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            color = if (item.status == "AÇIK") MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // BAŞLIK
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // TARİH
+                val dateFormat = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("tr"))
+                DetailRow(icon = Icons.Default.DateRange, text = dateFormat.format(Date(item.createdAt)))
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // AÇIKLAMA KUTUSU
+                Text("Açıklama", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Text(
+                        text = item.description,
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // KONUM BİLGİSİ
+                Text("Konum", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (item.latitude != 0.0) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(100.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.LocationOn, contentDescription = null)
+                                Text("Enlem: ${item.latitude}")
+                                Text("Boylam: ${item.longitude}")
+                                Text("(Harita yakında eklenecek)", fontSize = 10.sp)
+                            }
+                        }
+                    }
+                } else {
+                    Text("Konum bilgisi eklenmemiş.", color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+// Küçük yardımcı bileşen (İkon + Yazı)
+@Composable
+fun DetailRow(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text, color = Color.Gray)
+    }
+}
