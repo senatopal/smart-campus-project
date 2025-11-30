@@ -26,7 +26,8 @@ import java.util.*
 @Composable
 fun HomeScreen(
     onNavigateToAddReport: () -> Unit, // "+" butonuna basınca gideceği yer
-    onReportClick: (Int) -> Unit // Bir rapora tıklayınca gideceği yer, detaylar
+    onReportClick: (Int) -> Unit, // Bir rapora tıklayınca gideceği yer, detaylar
+    onNavigateToMap: () -> Unit
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
@@ -78,12 +79,18 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // FİLTRE BUTONLARI
-            val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "DİĞER")
+            val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "HARİTA", "DİĞER")
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 types.forEach { type ->
                     FilterChip(
                         selected = (selectedType == type),
-                        onClick = { selectedType = type },
+                        onClick = {
+                            if (type == "HARİTA") {
+                                onNavigateToMap()  // ← Haritaya git
+                            } else {
+                                selectedType = type  // ← Normal filtreleme
+                            }
+                        },
                         label = { Text(type) }
                     )
                 }
