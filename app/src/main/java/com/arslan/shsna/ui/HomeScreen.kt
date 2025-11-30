@@ -2,6 +2,8 @@ package com.arslan.shsna.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,7 +29,8 @@ import java.util.*
 fun HomeScreen(
     onNavigateToAddReport: () -> Unit, // "+" butonuna basınca gideceği yer
     onReportClick: (Int) -> Unit, // Bir rapora tıklayınca gideceği yer, detaylar
-    onNavigateToMap: () -> Unit
+    onNavigateToMap: () -> Unit,
+    categoryScrollable: Boolean = true // kategorilerin kaydırılıp kaydırılamayacağını kontrol et
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
@@ -80,19 +83,45 @@ fun HomeScreen(
 
             // FİLTRE BUTONLARI
             val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "HARİTA", "DİĞER")
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                types.forEach { type ->
-                    FilterChip(
-                        selected = (selectedType == type),
-                        onClick = {
-                            if (type == "HARİTA") {
-                                onNavigateToMap()  // ← Haritaya git
-                            } else {
-                                selectedType = type  // ← Normal filtreleme
-                            }
-                        },
-                        label = { Text(type) }
-                    )
+            if (categoryScrollable) {
+                val scrollState = rememberScrollState()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(scrollState)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    types.forEach { type ->
+                        FilterChip(
+                            selected = (selectedType == type),
+                            onClick = {
+                                if (type == "HARİTA") {
+                                    onNavigateToMap()  // ← Haritaya git
+                                } else {
+                                    selectedType = type  // ← Normal filtreleme
+                                }
+                            },
+                            label = { Text(type) }
+                        )
+                    }
+                }
+            } else {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    types.forEach { type ->
+                        FilterChip(
+                            selected = (selectedType == type),
+                            onClick = {
+                                if (type == "HARİTA") {
+                                    onNavigateToMap()  // ← Haritaya git
+                                } else {
+                                    selectedType = type  // ← Normal filtreleme
+                                }
+                            },
+                            label = { Text(type) }
+                        )
+                    }
                 }
             }
 

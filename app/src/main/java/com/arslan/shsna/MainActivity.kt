@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.arslan.shsna.ui.AddReportScreen
 import com.arslan.shsna.ui.HomeScreen
 import com.arslan.shsna.ui.LoginScreen
+import com.arslan.shsna.ui.MapScreen
 import com.arslan.shsna.ui.RegisterScreen
 import com.arslan.shsna.ui.ReportDetailScreen
 import com.arslan.shsna.ui.theme.SHSNATheme
@@ -66,7 +67,11 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onReportClick = { reportId ->
                                     navController.navigate("detail/$reportId")
-                                }
+                                },
+                                onNavigateToMap = {
+                                    navController.navigate("map")
+                                },
+                                categoryScrollable = true // kategorilerin kaydırılabilir olmasını sağla
                             )
                         }
 
@@ -86,6 +91,15 @@ class MainActivity : ComponentActivity() {
                         composable("add_report") {
                             AddReportScreen(
                                 onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        // Harita için rota eklendi
+                        composable("map") {
+                            MapScreen(
+                                onNavigateToDetail = { reportId ->
+                                    navController.navigate("detail/$reportId")
+                                }
                             )
                         }
 
