@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings // Admin ikonu için
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,24 +28,24 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onNavigateToAddReport: () -> Unit, // "+" butonuna basınca gideceği yer
-    onReportClick: (Int) -> Unit, // Bir rapora tıklayınca gideceği yer, detaylar
+    onNavigateToAddReport: () -> Unit,
+    onReportClick: (Int) -> Unit,
     onNavigateToMap: () -> Unit,
-    categoryScrollable: Boolean = true // kategorilerin kaydırılıp kaydırılamayacağını kontrol et
+    onNavigateToAdmin: () -> Unit,
+    categoryScrollable: Boolean = true
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
 
     // 1. Durumlar (State)
-    var searchQuery by remember { mutableStateOf("") } // Arama kutusuna yazılan
-    var selectedType by remember { mutableStateOf("Tümü") } // Seçilen filtre
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedType by remember { mutableStateOf("Tümü") }
 
-    // 2. veritabanından canlı veri çekme
+
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
 
     // 3. listeyi filtreleme
     val filteredReports = allReports.filter { report ->
-        // Hem arama kelimesi uyuyor mu? Hem de türü uyuyor mu?
         val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
                 report.description.contains(searchQuery, ignoreCase = true)
         val matchesType = if (selectedType == "Tümü") true else report.type == selectedType
@@ -53,6 +54,23 @@ fun HomeScreen(
     }
 
     Scaffold(
+
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Kampüs Bildirimleri", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+                actions = {
+
+                    IconButton(onClick = { onNavigateToAdmin() }) {
+                        Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        },
+        // ---------------------------------------------------
         floatingActionButton = {
             FloatingActionButton(onClick = { onNavigateToAddReport() }) {
                 Icon(Icons.Default.Add, contentDescription = "Rapor Ekle")
@@ -65,10 +83,7 @@ fun HomeScreen(
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
-            // BAŞLIK
-            Text("Kampüs Bildirimleri", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
-            Spacer(modifier = Modifier.height(16.dp))
 
             // ARAMA ÇUBUĞU
             OutlinedTextField(
@@ -89,7 +104,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(scrollState)
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -98,9 +113,9 @@ fun HomeScreen(
                             selected = (selectedType == type),
                             onClick = {
                                 if (type == "HARİTA") {
-                                    onNavigateToMap()  // ← Haritaya git
+                                    onNavigateToMap()
                                 } else {
-                                    selectedType = type  // ← Normal filtreleme
+                                    selectedType = type
                                 }
                             },
                             label = { Text(type) }
@@ -114,9 +129,9 @@ fun HomeScreen(
                             selected = (selectedType == type),
                             onClick = {
                                 if (type == "HARİTA") {
-                                    onNavigateToMap()  // ← Haritaya git
+                                    onNavigateToMap()
                                 } else {
-                                    selectedType = type  // ← Normal filtreleme
+                                    selectedType = type
                                 }
                             },
                             label = { Text(type) }
@@ -125,7 +140,7 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // RAPOR LİSTESİ
             if (filteredReports.isEmpty()) {
@@ -143,38 +158,46 @@ fun HomeScreen(
     }
 }
 
-// LİSTE ELEMANI TASARIMI (Kart Görünümü)
+
 @Composable
 fun ReportItemCard(report: ReportEntity, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(vertical = 6.dp)
             .clickable { onClick() },
-        elevation = CardDefaults.cardElevation(4.dp)
+        elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Türüne göre renkli bir kutucuk (İkon yerine basit bir gösterge)
                 Box(
                     modifier = Modifier
-                        .size(12.dp)
+                        .size(10.dp)
                         .background(
                             when (report.type) {
                                 "SAĞLIK" -> Color.Red
                                 "GÜVENLİK" -> Color.Blue
                                 "TEKNİK" -> Color.Gray
                                 else -> Color.Green
-                            }
+                            },
+                            shape = androidx.compose.foundation.shape.CircleShape
                         )
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = report.type, fontSize = 12.sp, color = Color.Gray)
                 Spacer(modifier = Modifier.weight(1f))
-                // Durum Göstergesi
+
+
+                val statusColor = when(report.status) {
+                    "AÇIK" -> Color.Red
+                    "İNCELENİYOR" -> Color(0xFFFFA500) // Turuncu
+                    "ÇÖZÜLDÜ" -> Color(0xFF4CAF50) // Yeşil
+                    else -> Color.Black
+                }
+
                 Text(
                     text = report.status,
-                    color = if (report.status == "AÇIK") Color.Red else Color.Green,
+                    color = statusColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -182,12 +205,11 @@ fun ReportItemCard(report: ReportEntity, onClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(text = report.title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(text = report.description, maxLines = 2, fontSize = 14.sp)
+            Text(text = report.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(text = report.description, maxLines = 2, fontSize = 14.sp, color = Color.DarkGray)
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Tarihi Formatlama
             val dateFormat = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
             Text(
                 text = dateFormat.format(Date(report.createdAt)),

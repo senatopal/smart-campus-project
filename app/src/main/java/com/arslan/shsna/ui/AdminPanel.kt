@@ -1,0 +1,293 @@
+package com.arslan.shsna.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.arslan.shsna.data.AppDatabase
+import com.arslan.shsna.data.entity.ReportEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdminPanelScreen() {
+    val context = LocalContext.current
+    val db = AppDatabase.getDatabase(context)
+    val scope = rememberCoroutineScope() // Veritabanı yazma işlemleri için
+
+    // Tüm raporların veritabanından çekilmesi (Admin hepsini görür, Flow olduğu için canlı güncellenir)
+    val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
+
+    // Acil durum dialog kontrolü
+    var showEmergencyDialog by remember { mutableStateOf(false) }
+    var emergencyMessage by remember { mutableStateOf("") }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Yönetici Paneli", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp)
+        ) {
+            // --- 1. ACİL DURUM BUTONU ---
+
+            Button(
+                onClick = { showEmergencyDialog = true },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = MaterialTheme.shapes.medium,
+                elevation = ButtonDefaults.buttonElevation(8.dp)
+            ) {
+                Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("ACİL DURUM YAYINLA", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Text("Yönetim Listesi (${allReports.size})", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // --- 2. BİLDİRİM LİSTESİ ---
+            if (allReports.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Şu an yönetilecek bir bildirim yok.", color = Color.Gray)
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    items(allReports) { report ->
+                        AdminReportCard(
+                            report = report,
+                            onStatusChange = { newStatus ->
+                                // Veritabanında güncelleme (ReportDao @Update kullanır)
+                                scope.launch(Dispatchers.IO) {
+                                    val updatedReport = report.copy(status = newStatus)
+                                    db.reportDao().updateReport(updatedReport)
+                                }
+                                Toast.makeText(context, "Durum güncellendi: $newStatus", Toast.LENGTH_SHORT).show()
+                            },
+                            onDeleteClick = {
+                                // Veritabanından silme (ReportDao @Delete kullanır)
+                                scope.launch(Dispatchers.IO) {
+                                    db.reportDao().deleteReport(report)
+                                }
+                                Toast.makeText(context, "Bildirim silindi.", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // --- ACİL DURUM POP-UP PENCERESİ ---
+    if (showEmergencyDialog) {
+        AlertDialog(
+            onDismissRequest = { showEmergencyDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "ACİL DUYURU")
+                }
+            },
+            text = {
+                Column {
+                    Text("Bu mesaj tüm kullanıcılara anlık bildirim olarak gönderilecektir.")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = emergencyMessage,
+                        onValueChange = { emergencyMessage = it },
+                        label = { Text("Duyuru Mesajı") },
+                        placeholder = { Text("Örn: Kampüs ana giriş kapısı kapatılmıştır...") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (emergencyMessage.isNotEmpty()) {
+                            // Gerçek bir backend olmadığı için Toast ile simüle ediyoruz
+                            Toast.makeText(context, "🚨 ACİL DUYURU GÖNDERİLDİ: $emergencyMessage", Toast.LENGTH_LONG).show()
+                            showEmergencyDialog = false
+                            emergencyMessage = ""
+                        } else {
+                            Toast.makeText(context, "Lütfen bir mesaj yazın.", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                ) {
+                    Text("GÖNDER")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEmergencyDialog = false }) {
+                    Text("İptal")
+                }
+            }
+        )
+    }
+}
+
+// --- KART TASARIMI ---
+@Composable
+fun AdminReportCard(
+    report: ReportEntity,
+    onStatusChange: (String) -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) } // Dropdown menü kontrolü
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            // ÜST SATIR: TÜR ve SİLME BUTONU
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Tür Etiketi
+                Surface(
+                    color = when (report.type) {
+                        "SAĞLIK" -> Color(0xFFFFEBEE) // Açık Kırmızı
+                        "GÜVENLİK" -> Color(0xFFE3F2FD) // Açık Mavi
+                        else -> Color.White
+                    },
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = report.type,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+
+                // Silme İkonu (Sağ Üst Köşe)
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Sil",
+                        tint = Color.Gray
+                    )
+                }
+            }
+
+            Text(text = report.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(text = report.description, fontSize = 14.sp, maxLines = 3, lineHeight = 20.sp)
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Divider(color = Color.Gray.copy(alpha = 0.2f))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // ALT SATIR: DURUM YÖNETİMİ
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Tarih
+                val dateFormat = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                Text(
+                    text = dateFormat.format(Date(report.createdAt)),
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+
+                // Durum Değiştirme Alanı
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Mevcut Durumu Gösteren Renkli Nokta
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(
+                                color = when (report.status) {
+                                    "AÇIK" -> Color.Red
+                                    "İNCELENİYOR" -> Color(0xFFFFA500) // Turuncu
+                                    "ÇÖZÜLDÜ" -> Color(0xFF4CAF50) // Yeşil
+                                    else -> Color.Gray
+                                },
+                                shape = androidx.compose.foundation.shape.CircleShape
+                            )
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    // Açılır Menü Butonu
+                    Box {
+                        TextButton(onClick = { expanded = true }) {
+                            Text(text = report.status, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+
+                        // Durum Seçenekleri
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("🔴  AÇIK") },
+                                onClick = {
+                                    onStatusChange("AÇIK")
+                                    expanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("🟠  İNCELENİYOR") },
+                                onClick = {
+                                    onStatusChange("İNCELENİYOR")
+                                    expanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("🟢  ÇÖZÜLDÜ") },
+                                onClick = {
+                                    onStatusChange("ÇÖZÜLDÜ")
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

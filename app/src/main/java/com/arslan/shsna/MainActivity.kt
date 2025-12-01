@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -14,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.arslan.shsna.ui.AddReportScreen
+import com.arslan.shsna.ui.AdminPanelScreen
 import com.arslan.shsna.ui.HomeScreen
 import com.arslan.shsna.ui.LoginScreen
 import com.arslan.shsna.ui.MapScreen
@@ -28,16 +28,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             SHSNATheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                   val navController = rememberNavController() // navigasyon kontrolcüsü
+                    val navController = rememberNavController()
 
                     NavHost(navController = navController, startDestination = "login"){
 
-                        // login ekranı
                         composable("login"){
                             LoginScreen(
                                 onLoginSuccess = {
                                     navController.navigate("home") {
-                                        // Geri tuşuna basınca tekrar login'e dönmesin diye stack'i temizle
                                         popUpTo("login") { inclusive = true }
                                     }
                                 },
@@ -47,19 +45,17 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // register ekranı
                         composable("register"){
                             RegisterScreen(
                                 onRegisterSuccess = {
-                                    //kayıt bitince login ekranına geri dön
                                     navController.popBackStack()
                                 },
                                 onNavigateToLogin = {
-                                    //giriş yap textine basarsa geri dön
                                     navController.popBackStack()
                                 }
                             )
                         }
+
                         composable("home") {
                             HomeScreen(
                                 onNavigateToAddReport = {
@@ -71,15 +67,21 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToMap = {
                                     navController.navigate("map")
                                 },
-                                categoryScrollable = true // kategorilerin kaydırılabilir olmasını sağla
+                                onNavigateToAdmin = {
+                                    navController.navigate("admin")
+                                },
+                                categoryScrollable = true
                             )
                         }
 
+                        composable("admin") {
+                            AdminPanelScreen()
+                        }
+
                         composable(
-                            route = "detail/{reportId}", // URL gibi düşün: detail/5
-                            arguments = listOf(navArgument("reportId") { type = NavType.IntType }) // reportId bir sayıdır
+                            route = "detail/{reportId}",
+                            arguments = listOf(navArgument("reportId") { type = NavType.IntType })
                         ) { backStackEntry ->
-                            // URL'den ID'yi çekip ekrana veriyoruz
                             val reportId = backStackEntry.arguments?.getInt("reportId") ?: 0
 
                             ReportDetailScreen(
@@ -94,7 +96,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // Harita için rota eklendi
                         composable("map") {
                             MapScreen(
                                 onNavigateToDetail = { reportId ->
