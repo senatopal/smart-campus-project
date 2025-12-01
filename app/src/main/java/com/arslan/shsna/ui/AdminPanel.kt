@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import com.arslan.shsna.ui.NotificationHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +95,11 @@ fun AdminPanelScreen() {
                                     val updatedReport = report.copy(status = newStatus)
                                     db.reportDao().updateReport(updatedReport)
                                 }
+                                NotificationHelper.showNotification(
+                                    context,
+                                    "Durum Güncellendi: ${report.title}",
+                                    "Bildirimin durumu '$newStatus' olarak değiştirildi."
+                                )
                                 Toast.makeText(context, "Durum güncellendi: $newStatus", Toast.LENGTH_SHORT).show()
                             },
                             onDeleteClick = {
@@ -139,6 +145,12 @@ fun AdminPanelScreen() {
                 Button(
                     onClick = {
                         if (emergencyMessage.isNotEmpty()) {
+
+                            NotificationHelper.showNotification(
+                                context,
+                                "🚨 ACİL DURUM",
+                                emergencyMessage
+                            )
                             // Gerçek bir backend olmadığı için Toast ile simüle ediyoruz
                             Toast.makeText(context, "🚨 ACİL DUYURU GÖNDERİLDİ: $emergencyMessage", Toast.LENGTH_LONG).show()
                             showEmergencyDialog = false
