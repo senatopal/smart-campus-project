@@ -16,16 +16,18 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit, // Giriş başarılı olursa
-    onNavigateToRegister: () -> Unit // Kayıt linkine basarsa
+    onLoginSuccess: (isAdmin: Boolean) -> Unit, // Başarılı girişte admin durumu üst katmana iletiliyor
+    onNavigateToRegister: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
     val db = AppDatabase.getDatabase(context)
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+
+    // Admin veya Kullanıcı girişi ayrımı için state kontrolü
+    var isAdminLogin by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -34,10 +36,12 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Switch durumuna göre başlık dinamik olarak set ediliyor
         Text(
-            text = "Giriş Yap",
+            text = if (isAdminLogin) "Admin Girişi" else "Kullanıcı Girişi",
             fontSize = 32.sp,
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
+            color = if (isAdminLogin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -46,7 +50,8 @@ fun LoginScreen(
             value = email,
             onValueChange = { email = it },
             label = { Text("E-posta") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -56,35 +61,63 @@ fun LoginScreen(
             onValueChange = { password = it },
             label = { Text("Şifre") },
             modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Kullanıcı rolü seçimi için anahtar (switch) yapısı
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(text = "Admin Girişi", style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.width(8.dp))
+            Switch(
+                checked = isAdminLogin,
+                onCheckedChange = { isAdminLogin = it }
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = {
-                // E-posta veya şifre boş mu kontrol et
+                // Input alanları için boş değer kontrolü
                 if (email.isBlank() || password.isBlank()) {
                     Toast.makeText(context, "Lütfen alanları doldurun", Toast.LENGTH_SHORT).show()
                     return@Button
                 }
 
                 scope.launch {
-                    // Veritabanından kullanıcıyı sorgula
+                    // Veritabanı sorgusu ile kullanıcı doğrulaması başlatılıyor
                     val user = db.userDao().login(email, password)
 
                     if (user != null) {
+                        // TODO: İleride User tablosuna 'role' kolonu eklenerek yetki kontrolü (Authorization) sağlanabilir.
+                        // Mevcut yapıda sadece kimlik doğrulaması (Authentication) esas alınmıştır.
+
+                        val roleText = if (isAdminLogin) "Admin" else "Kullanıcı"
+
                         SessionManager.saveUser(context, user.userId, user.fullName)
-                        Toast.makeText(context, "Hoşgeldin ${user.fullName}", Toast.LENGTH_LONG).show()
-                        onLoginSuccess()
+                        Toast.makeText(context, "Hoşgeldin $roleText ${user.fullName}", Toast.LENGTH_LONG).show()
+
+                        // Giriş başarılı, seçilen rol bilgisi ile navigasyon tetikleniyor
+                        onLoginSuccess(isAdminLogin)
                     } else {
                         Toast.makeText(context, "Hatalı e-posta veya şifre!", Toast.LENGTH_LONG).show()
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            // Admin modu aktifse buton rengi değiştirilerek görsel geri bildirim sağlanıyor
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isAdminLogin) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+            )
         ) {
-            Text("Giriş Yap")
+            Text(if (isAdminLogin) "Admin Olarak Gir" else "Giriş Yap")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
