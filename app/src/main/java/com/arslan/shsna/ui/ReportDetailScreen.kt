@@ -3,6 +3,7 @@ package com.arslan.shsna.ui
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
@@ -25,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
 import java.io.File
@@ -43,6 +46,8 @@ fun ReportDetailScreen(
     // Rapor verisini tutacak değişken
     var report by remember { mutableStateOf<ReportEntity?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    var showImageDialog by remember { mutableStateOf(false) } 
+    var dialogImagePath by remember { mutableStateOf<String?>(null) }
 
     // Ekran açılınca veriyi çek
     LaunchedEffect(reportId) {
@@ -85,14 +90,19 @@ fun ReportDetailScreen(
                 item.photoPath?.let { path ->
                     val file = File(path)
                     if (file.exists()) {
-                        val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                        val bitmap = remember(path) { BitmapFactory.decodeFile(file.absolutePath) }
+
                         Image(
                             bitmap = bitmap.asImageBitmap(),
                             contentDescription = "Rapor fotoğrafı",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(220.dp)
-                                .padding(bottom = 12.dp),
+                                .padding(bottom = 12.dp)
+                                .clickable {
+                                    dialogImagePath = path
+                                    showImageDialog = true
+                                }, // view açmak için tıkla
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -173,6 +183,44 @@ fun ReportDetailScreen(
                     }
                 } else {
                     Text("Konum bilgisi eklenmemiş.", color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+
+        // tam ekran fotoğraf dialogu
+        if (showImageDialog && dialogImagePath != null) {
+            val file = File(dialogImagePath!!)
+            if (file.exists()) {
+                val dlgBitmap = remember(dialogImagePath) { BitmapFactory.decodeFile(file.absolutePath) }
+                Dialog(onDismissRequest = { showImageDialog = false }) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxSize(),
+                        color = Color.Black
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Image(
+                                bitmap = dlgBitmap.asImageBitmap(),
+                                contentDescription = "Fotoğraf (tam ekran)",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(8.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                            IconButton(
+                                onClick = { showImageDialog = false },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Kapat",
+                                    tint = Color.White
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
