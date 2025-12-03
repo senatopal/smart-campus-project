@@ -2,9 +2,12 @@ package com.arslan.shsna.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +21,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +31,8 @@ import com.arslan.shsna.SessionManager
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
 import com.google.android.gms.location.LocationServices
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +86,40 @@ fun AddReportScreen(
     val reportTypes = listOf("SAĞLIK", "GÜVENLİK", "TEKNİK","DİĞER")
     var selectedType by remember { mutableStateOf(reportTypes[0]) }
     var isDropdownExpanded by remember { mutableStateOf(false) }
+
+    var photoPath by remember { mutableStateOf<String?>(null) }
+
+    // kamera izini isteme
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            // will be triggered then
+        } else {
+            Toast.makeText(context, "Kamera izni gerekli", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Fotoğraf çekme önizleme 
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: Bitmap? ->
+        if (bitmap != null) {
+            // Fotoğraf çekildi dahili depolamaya kaydet
+            try {
+                val file = File(context.filesDir, "report_photo_${System.currentTimeMillis()}.jpg")
+                FileOutputStream(file).use { fos ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos)
+                    fos.flush()
+                }
+                photoPath = file.absolutePath
+                Toast.makeText(context, "Fotoğraf kaydedildi", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(context, "Fotoğraf kaydedilemedi", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -208,6 +249,43 @@ fun AddReportScreen(
 
                 Text(text = locationMessage, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+
+            // PHOTO UI
+            Text("Fotoğraf", style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            takePictureLauncher.launch(null)
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                ) {
+                    Text("Fotoğraf Çek")
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                if (photoPath != null) {
+                    val file = File(photoPath!!)
+                    if (file.exists()) {
+                        val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Rapor Fotoğrafı",
+                            modifier = Modifier
+                                .height(80.dp)
+                                .padding(start = 8.dp)
+                                .aspectRatio(1f),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             // 5. KAYDET BUTONU
             Button(
                 onClick = {
@@ -217,15 +295,16 @@ fun AddReportScreen(
                     }
 
                     scope.launch {
-                        // todo kullanıcı id'sine göre yap
+                        val uid = if (currentUserId > 0) currentUserId else 1
                         val newReport = ReportEntity(
-                            userId = 1,
+                            userId = uid,
                             title = title,
                             description = description,
                             type = selectedType,
                             status = "AÇIK",
-                            latitude = 39.90,
-                            longitude = 41.27
+                            latitude = if (latitude == 0.0) 39.90 else latitude,
+                            longitude = if (longitude == 0.0) 41.27 else longitude,
+                            photoPath = photoPath 
                         )
 
                         db.reportDao().insertReport(newReport)

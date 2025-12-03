@@ -16,7 +16,7 @@ import com.arslan.shsna.data.entity.UserEntity
             UserEntity::class,
             ReportEntity::class,
         ]
-    , version = 5,
+    , version = 6, // bumped from 5 to 6 to add photo_path
     exportSchema = false
 )
 
