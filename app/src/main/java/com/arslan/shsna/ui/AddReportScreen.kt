@@ -2,8 +2,10 @@ package com.arslan.shsna.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,12 +107,17 @@ fun AddReportScreen(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
+            val correctedBitmap = correctBitmapRotation(context, bitmap)
+
             // Fotoğraf çekildi dahili depolamaya kaydet
             try {
                 val file = File(context.filesDir, "report_photo_${System.currentTimeMillis()}.jpg")
                 FileOutputStream(file).use { fos ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos)
+                    correctedBitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos)
                     fos.flush()
+                }
+                if (correctedBitmap !== bitmap) {
+                    bitmap.recycle()
                 }
                 photoPath = file.absolutePath
                 Toast.makeText(context, "Fotoğraf kaydedildi", Toast.LENGTH_SHORT).show()
@@ -320,5 +327,24 @@ fun AddReportScreen(
                 Text("BİLDİRİMİ GÖNDER")
             }
         }
+    }
+}
+
+// fotoğrafın yönünü cihaz yönüne göre düzeltme
+private fun correctBitmapRotation(context: android.content.Context, bitmap: Bitmap): Bitmap {
+    val deviceOrientation = context.resources.configuration.orientation
+    val isBitmapLandscape = bitmap.width > bitmap.height
+    val isBitmapPortrait = bitmap.height > bitmap.width
+
+    return when {
+        deviceOrientation == Configuration.ORIENTATION_PORTRAIT && isBitmapLandscape -> {
+            val matrix = Matrix().apply { postRotate(90f) }
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }
+        deviceOrientation == Configuration.ORIENTATION_LANDSCAPE && isBitmapPortrait -> {
+            val matrix = Matrix().apply { postRotate(-90f) }
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }
+        else -> bitmap
     }
 }
