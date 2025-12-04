@@ -31,5 +31,8 @@ data class ReportEntity(
     val latitude: Double = 0.0, // Varsayılan 0.0 (Harita seçilmezse)
 
     @ColumnInfo(name = "longitude")
-    val longitude: Double = 0.0
+    val longitude: Double = 0.0,
+
+    @ColumnInfo(name = "photo_path")
+    val photoPath: String? = null
 )

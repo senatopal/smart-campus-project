@@ -1,5 +1,7 @@
 package com.arslan.shsna.ui
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,13 +18,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -76,6 +81,23 @@ fun ReportDetailScreen(
                     .padding(16.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                // varsa foto göster
+                item.photoPath?.let { path ->
+                    val file = File(path)
+                    if (file.exists()) {
+                        val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Rapor fotoğrafı",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                                .padding(bottom = 12.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+
                 // DURUM ETİKETİ (AÇIK/ÇÖZÜLDÜ)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
