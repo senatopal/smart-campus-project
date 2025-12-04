@@ -3,14 +3,12 @@ package com.arslan.shsna.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings // Admin ikonu için
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -32,19 +31,22 @@ fun HomeScreen(
     onReportClick: (Int) -> Unit,
     onNavigateToMap: () -> Unit,
     onNavigateToAdmin: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+    onSignOut: () -> Unit,
     categoryScrollable: Boolean = true
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
+    val scope = rememberCoroutineScope() // Drawer'ı açıp kapatmak için gerekli
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed) // Drawer durumu
 
     // 1. Durumlar (State)
     var searchQuery by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf("Tümü") }
 
-
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
 
-    // 3. listeyi filtreleme
+    // 3. Listeyi filtreleme
     val filteredReports = allReports.filter { report ->
         val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
                 report.description.contains(searchQuery, ignoreCase = true)
@@ -53,104 +55,155 @@ fun HomeScreen(
         matchesSearch && matchesType
     }
 
-    Scaffold(
-
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Kampüs Bildirimleri", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
-                actions = {
-
-                    IconButton(onClick = { onNavigateToAdmin() }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    // ANA YAPI: ModalNavigationDrawer (Yan Menü)
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Menü",
+                    modifier = Modifier.padding(16.dp),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
                 )
-            )
-        },
-        // ---------------------------------------------------
-        floatingActionButton = {
-            FloatingActionButton(onClick = { onNavigateToAddReport() }) {
-                Icon(Icons.Default.Add, contentDescription = "Rapor Ekle")
+                HorizontalDivider()
+
+                // Profil Ayarları Butonu
+                NavigationDrawerItem(
+                    label = { Text("Profil Ayarları Düzenle") },
+                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onNavigateToProfile()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+
+                // Çıkış Yap Butonu
+                NavigationDrawerItem(
+                    label = { Text("Çıkış Yap") },
+                    icon = { Icon(Icons.Default.ExitToApp, contentDescription = null) },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onSignOut()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    colors = NavigationDrawerItemDefaults.colors(
+                        unselectedIconColor = Color.Red,
+                        unselectedTextColor = Color.Red
+                    )
+                )
             }
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp)
-        ) {
-
-
-            // ARAMA ÇUBUĞU
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = { Text("Bildirim ara...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // FİLTRE BUTONLARI
-            val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "HARİTA", "DİĞER")
-            if (categoryScrollable) {
-                val scrollState = rememberScrollState()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(scrollState)
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    types.forEach { type ->
-                        FilterChip(
-                            selected = (selectedType == type),
-                            onClick = {
-                                if (type == "HARİTA") {
-                                    onNavigateToMap()
-                                } else {
-                                    selectedType = type
-                                }
-                            },
-                            label = { Text(type) }
-                        )
-                    }
-                }
-            } else {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    types.forEach { type ->
-                        FilterChip(
-                            selected = (selectedType == type),
-                            onClick = {
-                                if (type == "HARİTA") {
-                                    onNavigateToMap()
-                                } else {
-                                    selectedType = type
-                                }
-                            },
-                            label = { Text(type) }
-                        )
-                    }
+    ) {
+        // MEVCUT SCAFFOLD YAPISI BURANIN İÇİNE GİRİYOR
+        Scaffold(
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = { Text("Kampüs Bildirimleri", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+                    navigationIcon = {
+                        // Menüyü açan buton (Hamburger Menu)
+                        IconButton(onClick = {
+                            scope.launch {
+                                drawerState.open()
+                            }
+                        }) {
+                            Icon(Icons.Default.Menu, contentDescription = "Menüyü Aç")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { onNavigateToAdmin() }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(onClick = { onNavigateToAddReport() }) {
+                    Icon(Icons.Default.Add, contentDescription = "Rapor Ekle")
                 }
             }
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(16.dp)
+            ) {
+                // ARAMA ÇUBUĞU
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = { Text("Bildirim ara...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // RAPOR LİSTESİ
-            if (filteredReports.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Henüz bildirim yok.", color = Color.Gray)
+                // FİLTRE BUTONLARI
+                val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "HARİTA", "DİĞER")
+                if (categoryScrollable) {
+                    val scrollState = rememberScrollState()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(scrollState)
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        types.forEach { type ->
+                            FilterChip(
+                                selected = (selectedType == type),
+                                onClick = {
+                                    if (type == "HARİTA") {
+                                        onNavigateToMap()
+                                    } else {
+                                        selectedType = type
+                                    }
+                                },
+                                label = { Text(type) }
+                            )
+                        }
+                    }
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        types.forEach { type ->
+                            FilterChip(
+                                selected = (selectedType == type),
+                                onClick = {
+                                    if (type == "HARİTA") {
+                                        onNavigateToMap()
+                                    } else {
+                                        selectedType = type
+                                    }
+                                },
+                                label = { Text(type) }
+                            )
+                        }
+                    }
                 }
-            } else {
-                LazyColumn {
-                    items(filteredReports) { report ->
-                        ReportItemCard(report = report, onClick = { onReportClick(report.reportId) })
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // RAPOR LİSTESİ
+                if (filteredReports.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Henüz bildirim yok.", color = Color.Gray)
+                    }
+                } else {
+                    LazyColumn {
+                        items(filteredReports) { report ->
+                            ReportItemCard(report = report, onClick = { onReportClick(report.reportId) })
+                        }
                     }
                 }
             }

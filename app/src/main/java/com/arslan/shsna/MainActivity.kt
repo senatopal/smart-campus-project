@@ -89,7 +89,17 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToAdmin = {
                                     navController.navigate("admin")
                                 },
-                                categoryScrollable = true
+                                categoryScrollable = true,
+
+                                // Çıkış yapma ve profil ayarlama için eklendi (Navigation Drawer)
+                                onNavigateToProfile = {
+                                    navController.navigate("profile")
+                                },
+                                onSignOut = {
+                                    navController.navigate("login") {
+                                        popUpTo("home") { inclusive = true }
+                                    }
+                                }
                             )
                         }
 
