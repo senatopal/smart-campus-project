@@ -59,20 +59,25 @@ class MainActivity : ComponentActivity() {
                                         popUpTo("login") { inclusive = true }
                                     }
                                 },
-                                onNavigateToRegister = {
-                                    navController.navigate("register")
+                                onNavigateToRegister = { isAdmin ->
+                                    navController.navigate("register/$isAdmin")
                                 }
                             )
                         }
 
-                        composable("register"){
+                        composable(
+                            route = "register/{isAdmin}",
+                            arguments = listOf(navArgument("isAdmin") { type = NavType.BoolType })
+                        ) { backStackEntry ->
+                            val isAdmin = backStackEntry.arguments?.getBoolean("isAdmin") ?: false
                             RegisterScreen(
                                 onRegisterSuccess = {
                                     navController.popBackStack()
                                 },
                                 onNavigateToLogin = {
                                     navController.popBackStack()
-                                }
+                                },
+                                isAdmin = isAdmin
                             )
                         }
 

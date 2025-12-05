@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LoginScreen(
     onLoginSuccess: (isAdmin: Boolean) -> Unit, // Başarılı girişte admin durumu üst katmana iletiliyor
-    onNavigateToRegister: () -> Unit
+    onNavigateToRegister: (isAdmin: Boolean) -> Unit // Pass admin toggle to register screen
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -96,12 +96,9 @@ fun LoginScreen(
                     val user = db.userDao().login(email, password)
 
                     if (user != null) {
-                        // TODO: İleride User tablosuna 'role' kolonu eklenerek yetki kontrolü (Authorization) sağlanabilir.
-                        // Mevcut yapıda sadece kimlik doğrulaması (Authentication) esas alınmıştır.
 
                         val roleText = if (isAdminLogin) "Admin" else "Kullanıcı"
 
-                        // Save user with admin flag
                         SessionManager.saveUser(context, user.userId, user.fullName, isAdminLogin)
                         Toast.makeText(context, "Hoşgeldin $roleText ${user.fullName}", Toast.LENGTH_LONG).show()
 
@@ -124,7 +121,7 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(onClick = {
-            onNavigateToRegister()
+            onNavigateToRegister(isAdminLogin)
         }) {
             Text("Hesabın yok mu? Kayıt Ol")
         }

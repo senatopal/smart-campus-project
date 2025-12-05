@@ -19,7 +19,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit, // Kayıt bitince
-    onNavigateToLogin: () -> Unit  // Giriş linkine basarsa
+    onNavigateToLogin: () -> Unit, // Giriş linkine basarsa
+    isAdmin: Boolean = false // If true, set registered user role to ADMIN
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -111,7 +112,7 @@ fun RegisterScreen(
                             email = email,
                             password = password,
                             unitDepartment = unitDepartment,
-                            role = "USER" // Varsayılan rol
+                            role = if (isAdmin) "ADMIN" else "USER"
                         )
 
                         // Kaydet
