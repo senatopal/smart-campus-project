@@ -119,8 +119,10 @@ fun HomeScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { onNavigateToAdmin() }) {
-                            Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
+                        if (isAdminUser) {
+                            IconButton(onClick = { onNavigateToAdmin() }) {
+                                Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
