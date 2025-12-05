@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 import com.arslan.shsna.data.entity.UserEntity
 
 @Dao
@@ -33,4 +34,8 @@ interface UserDao {
     // Room, UserEntity içindeki 'userId'ye (Primary Key) bakar ve o satırı günceller.
     @Update
     suspend fun updateUser(user: UserEntity)
+
+    // 6. Tüm kullanıcıları listele (Admin Paneli için)
+    @Query("SELECT * FROM users ORDER BY userId DESC")
+    fun getAllUsers(): Flow<List<UserEntity>>
 }

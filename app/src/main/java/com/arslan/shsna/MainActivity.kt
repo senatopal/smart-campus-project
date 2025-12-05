@@ -27,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.arslan.shsna.ui.NotificationHelper
 import com.arslan.shsna.ui.ProfileSettingsScreen
+import com.arslan.shsna.ui.UsersScreen
 
 class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
@@ -122,7 +123,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("admin") {
-                            AdminPanelScreen()
+                            AdminPanelScreen(onNavigateToUsers = { navController.navigate("users") })
                         }
 
                         composable(
@@ -149,6 +150,9 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("detail/$reportId")
                                 }
                             )
+                        }
+                        composable("users") {
+                            UsersScreen(onNavigateBack = { navController.popBackStack() })
                         }
 
                     }
