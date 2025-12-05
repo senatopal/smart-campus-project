@@ -206,7 +206,9 @@ fun ProfileSettingsScreen(
 
                                 userDao.updateUser(userToUpdate)
 
-                                SessionManager.saveUser(context, userToUpdate.userId, userToUpdate.fullName)
+                                // Mevcut admin bilgisini koruyarak güncelle
+                                val currentIsAdmin = SessionManager.isAdmin(context)
+                                SessionManager.saveUser(context, userToUpdate.userId, userToUpdate.fullName, currentIsAdmin)
                                 Toast.makeText(context, "Bilgiler güncellendi.", Toast.LENGTH_SHORT).show()
                             }
                         }

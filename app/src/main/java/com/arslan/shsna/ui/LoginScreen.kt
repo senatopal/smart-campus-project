@@ -97,13 +97,21 @@ fun LoginScreen(
 
                     if (user != null) {
 
-                        val roleText = if (isAdminLogin) "Admin" else "Kullanıcı"
+                        // Eğer giriş Admin olarak seçilmişse ve DB'deki kullanıcı Admin değilse giriş engellenir
+                        if (isAdminLogin && !user.role.equals("ADMIN", ignoreCase = true)) {
+                            Toast.makeText(context, "Admin girişi için yetkiniz yok.", Toast.LENGTH_LONG).show()
+                            return@launch
+                        }
 
-                        SessionManager.saveUser(context, user.userId, user.fullName, isAdminLogin)
+                        // Oturumda kaydedilecek admin durumu sadece hem toggle açıksa hem de kullanıcı gerçekten adminse true olur
+                        val isAdminSession = isAdminLogin && user.role.equals("ADMIN", ignoreCase = true)
+                        val roleText = if (isAdminSession) "Admin" else "Kullanıcı"
+
+                        SessionManager.saveUser(context, user.userId, user.fullName, isAdminSession)
                         Toast.makeText(context, "Hoşgeldin $roleText ${user.fullName}", Toast.LENGTH_LONG).show()
 
                         // Giriş başarılı, seçilen rol bilgisi ile navigasyon tetikleniyor
-                        onLoginSuccess(isAdminLogin)
+                        onLoginSuccess(isAdminSession)
                     } else {
                         Toast.makeText(context, "Hatalı e-posta veya şifre!", Toast.LENGTH_LONG).show()
                     }
