@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
+import com.arslan.shsna.SessionManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -37,6 +38,9 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
+
+    // read admin flag from SessionManager
+    val isAdminUser = remember { SessionManager.isAdmin(context) }
     val scope = rememberCoroutineScope() // Drawer'ı açıp kapatmak için gerekli
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed) // Drawer durumu
 

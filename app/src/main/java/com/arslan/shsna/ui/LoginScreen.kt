@@ -101,7 +101,8 @@ fun LoginScreen(
 
                         val roleText = if (isAdminLogin) "Admin" else "Kullanıcı"
 
-                        SessionManager.saveUser(context, user.userId, user.fullName)
+                        // Save user with admin flag
+                        SessionManager.saveUser(context, user.userId, user.fullName, isAdminLogin)
                         Toast.makeText(context, "Hoşgeldin $roleText ${user.fullName}", Toast.LENGTH_LONG).show()
 
                         // Giriş başarılı, seçilen rol bilgisi ile navigasyon tetikleniyor
