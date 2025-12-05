@@ -26,6 +26,7 @@ import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.arslan.shsna.ui.NotificationHelper
+import com.arslan.shsna.ui.ProfileSettingsScreen
 
 class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
@@ -102,7 +103,19 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-
+                        composable("profile") {
+                            ProfileSettingsScreen(
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                },
+                                onLogout = {
+                                    // Şifre değişimi sonrası çıkış yapılırsa
+                                    navController.navigate("login") {
+                                        popUpTo("home") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
                         composable("admin") {
                             AdminPanelScreen()
                         }

@@ -105,7 +105,7 @@ fun HomeScreen(
                 CenterAlignedTopAppBar(
                     title = { Text("Kampüs Bildirimleri", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
                     navigationIcon = {
-                        // Menüyü açan buton (Hamburger Menu)
+                        // Menüyü açan buton
                         IconButton(onClick = {
                             scope.launch {
                                 drawerState.open()
