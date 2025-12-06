@@ -123,7 +123,14 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("admin") {
-                            AdminPanelScreen(onNavigateToUsers = { navController.navigate("users") })
+                            AdminPanelScreen(
+                                onNavigateToUsers = { navController.navigate("users") },
+                                onNavigateBack = {
+                                    navController.navigate("home") {
+                                        popUpTo("home") { inclusive = true }
+                                    }
+                                }
+                            )
                         }
 
                         composable(

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,7 +30,7 @@ import com.arslan.shsna.ui.NotificationHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}) {
+fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> Unit = {}) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope() // Veritabanı yazma işlemleri için
@@ -45,6 +46,11 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Yönetici Paneli", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = { onNavigateBack() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Geri")
+                    }
+                },
                 actions = {
                     IconButton(onClick = { onNavigateToUsers() }) {
                         Icon(Icons.Default.People, contentDescription = "Kullanıcılar")
