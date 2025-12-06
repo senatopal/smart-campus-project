@@ -264,7 +264,13 @@ fun ReportItemCard(report: ReportEntity, onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(text = report.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(text = report.description, maxLines = 2, fontSize = 14.sp, color = Color.DarkGray)
+            Text(
+                text = report.description,
+                maxLines = 2,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f),
+                style = MaterialTheme.typography.bodyMedium
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
