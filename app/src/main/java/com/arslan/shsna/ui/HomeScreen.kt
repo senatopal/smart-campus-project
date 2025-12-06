@@ -48,6 +48,11 @@ fun HomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf("Tümü") }
 
+    // sıralama 
+    val SORT_AZ = "A-Z"
+    val SORT_DATE_NEW_OLD = "Yeni-Eski"
+    var selectedSort by remember { mutableStateOf(SORT_DATE_NEW_OLD) } // default: newest first
+
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
 
     // 3. Listeyi filtreleme
@@ -57,6 +62,12 @@ fun HomeScreen(
         val matchesType = if (selectedType == "Tümü") true else report.type == selectedType
 
         matchesSearch && matchesType
+    }
+
+    val sortedReports = when (selectedSort) {
+        SORT_AZ -> filteredReports.sortedBy { it.title.lowercase(Locale.getDefault()) }
+        SORT_DATE_NEW_OLD -> filteredReports.sortedByDescending { it.createdAt }
+        else -> filteredReports
     }
 
     // ANA YAPI: ModalNavigationDrawer (Yan Menü)
@@ -199,14 +210,36 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Sırala:", fontWeight = FontWeight.Bold)
+                    FilterChip(
+                        selected = (selectedSort == SORT_AZ),
+                        onClick = { selectedSort = SORT_AZ },
+                        label = { Text(SORT_AZ) }
+                    )
+                    FilterChip(
+                        selected = (selectedSort == SORT_DATE_NEW_OLD),
+                        onClick = { selectedSort = SORT_DATE_NEW_OLD },
+                        label = { Text(SORT_DATE_NEW_OLD) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 // RAPOR LİSTESİ
-                if (filteredReports.isEmpty()) {
+                if (sortedReports.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("Henüz bildirim yok.", color = Color.Gray)
                     }
                 } else {
                     LazyColumn {
-                        items(filteredReports) { report ->
+                        items(sortedReports) { report ->
                             ReportItemCard(report = report, onClick = { onReportClick(report.reportId) })
                         }
                     }
