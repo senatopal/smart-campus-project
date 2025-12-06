@@ -152,54 +152,12 @@ fun MapScreen(
                     marker.title = report.title
                     marker.subDescription = report.type
 
-                    // TÜR'E GÖRE FARKLI İKON/RENK
-                    val resId = when (report.type) {
-                        "SAĞLIK" -> android.R.drawable.ic_dialog_alert
-                        "GÜVENLİK" -> android.R.drawable.ic_lock_idle_lock
-                        "TEKNİK" -> android.R.drawable.ic_menu_manage
-                        "HARİTA" -> android.R.drawable.ic_dialog_map
-                        else -> android.R.drawable.ic_dialog_info
-                    }
-
-                    // Draw a custom, larger, high-contrast marker bitmap for the report icon
-                    val baseDrawable = context.getDrawable(resId)?.let { DrawableCompat.wrap(it).mutate() }
-                    val tintColor = when (report.type) {
-                        "SAĞLIK" -> AndroidColor.parseColor("#F44336")
-                        "GÜVENLİK" -> AndroidColor.parseColor("#2196F3")
-                        "TEKNİK" -> AndroidColor.parseColor("#FF9800")
-                        else -> AndroidColor.parseColor("#4CAF50")
-                    }
-
-                    if (baseDrawable != null) {
-                        val density = context.resources.displayMetrics.density
-                        val sizeDp = 64 // bigger size for better visibility
-                        val sizePx = (sizeDp * density).toInt()
-                        val paddingPx = (10 * density).toInt()
-
-                        // daha iyi görünürlük için daha büyük, yüksek kontrastlı işaretçi bitmap
-                        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-                        val canvas = Canvas(bitmap)
-
-                        // bkacground dairesi
-                        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                        bgPaint.color = AndroidColor.WHITE
-                        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, bgPaint)
-
-                        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                        borderPaint.style = Paint.Style.STROKE
-                        borderPaint.color = AndroidColor.parseColor("#22000000")
-                        borderPaint.strokeWidth = (2 * density)
-                        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f - borderPaint.strokeWidth / 2f, borderPaint)
-
-                        DrawableCompat.setTint(baseDrawable, tintColor)
-                        baseDrawable.setBounds(paddingPx, paddingPx, sizePx - paddingPx, sizePx - paddingPx)
-                        baseDrawable.draw(canvas)
-
-                        marker.icon = BitmapDrawable(context.resources, bitmap)
-                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                    } else {
-                        marker.icon = context.getDrawable(resId)
-                    }
+                    // yardımcı fonksiyonlarla tür bazlı ikon ve renk belirle
+                    val resId = markerResForType(report.type)
+                    val tintColor = markerTintColorForType(report.type)
+                    marker.icon = createCircularMarkerBitmapDrawable(context, resId, tintColor, sizeDp = 64)
+                        ?: context.getDrawable(resId)
+                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
 
                     marker.setOnMarkerClickListener { _, _ ->
                         selectedReport = report
@@ -326,4 +284,49 @@ fun MapScreen(
             }
         }
     }
+}
+
+fun markerResForType(type: String): Int {
+    return when (type) {
+        "SAĞLIK" -> android.R.drawable.ic_dialog_alert          
+        "GÜVENLİK" -> android.R.drawable.ic_lock_idle_lock     
+        "TEKNİK" -> android.R.drawable.ic_menu_manage          
+        "HARİTA" -> android.R.drawable.ic_menu_mylocation      
+        else -> android.R.drawable.ic_dialog_info               
+    }
+}
+
+fun markerTintColorForType(type: String): Int {
+    return when (type) {
+        "SAĞLIK" -> AndroidColor.parseColor("#F44336")
+        "GÜVENLİK" -> AndroidColor.parseColor("#2196F3")
+        "TEKNİK" -> AndroidColor.parseColor("#FF9800")
+        else -> AndroidColor.parseColor("#4CAF50")
+    }
+}
+
+fun createCircularMarkerBitmapDrawable(context: android.content.Context, drawableResId: Int, tintColor: Int, sizeDp: Int = 64): BitmapDrawable? {
+    val baseDrawable = context.getDrawable(drawableResId)?.let { DrawableCompat.wrap(it).mutate() } ?: return null
+    val density = context.resources.displayMetrics.density
+    val sizePx = (sizeDp * density).toInt()
+    val paddingPx = (10 * density).toInt()
+
+    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+
+    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    bgPaint.color = AndroidColor.WHITE
+    canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, bgPaint)
+
+    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    borderPaint.style = Paint.Style.STROKE
+    borderPaint.color = AndroidColor.parseColor("#22000000")
+    borderPaint.strokeWidth = (2 * density)
+    canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f - borderPaint.strokeWidth / 2f, borderPaint)
+
+    DrawableCompat.setTint(baseDrawable, tintColor)
+    baseDrawable.setBounds(paddingPx, paddingPx, sizePx - paddingPx, sizePx - paddingPx)
+    baseDrawable.draw(canvas)
+
+    return BitmapDrawable(context.resources, bitmap)
 }
