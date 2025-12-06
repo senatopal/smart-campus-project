@@ -48,6 +48,9 @@ fun HomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf("Tümü") }
 
+    // durum filtresi
+    var selectedStatus by remember { mutableStateOf("Tümü") }
+
     // sıralama 
     val SORT_AZ = "A-Z"
     val SORT_DATE_NEW_OLD = "Yeni-Eski"
@@ -60,8 +63,9 @@ fun HomeScreen(
         val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
                 report.description.contains(searchQuery, ignoreCase = true)
         val matchesType = if (selectedType == "Tümü") true else report.type == selectedType
+        val matchesStatus = if (selectedStatus == "Tümü") true else report.status == selectedStatus
 
-        matchesSearch && matchesType
+        matchesSearch && matchesType && matchesStatus
     }
 
     val sortedReports = when (selectedSort) {
@@ -178,6 +182,10 @@ fun HomeScreen(
 
                 // FİLTRE BUTONLARI
                 val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "DİĞER")
+
+                // durum listesi
+                val statuses = listOf("Tümü", "AÇIK", "İNCELENİYOR", "ÇÖZÜLDÜ")
+
                 if (categoryScrollable) {
                     val scrollState = rememberScrollState()
                     Row(
@@ -203,6 +211,41 @@ fun HomeScreen(
                                 selected = (selectedType == type),
                                 onClick = { selectedType = type },
                                 label = { Text(type) }
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Durum filtresi
+                if (categoryScrollable) {
+                    val statusScrollState = rememberScrollState()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(statusScrollState)
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Durum:", fontWeight = FontWeight.Bold)
+                        statuses.forEach { status ->
+                            FilterChip(
+                                selected = (selectedStatus == status),
+                                onClick = { selectedStatus = status },
+                                label = { Text(status) }
+                            )
+                        }
+                    }
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Durum:", fontWeight = FontWeight.Bold)
+                        statuses.forEach { status ->
+                            FilterChip(
+                                selected = (selectedStatus == status),
+                                onClick = { selectedStatus = status },
+                                label = { Text(status) }
                             )
                         }
                     }
