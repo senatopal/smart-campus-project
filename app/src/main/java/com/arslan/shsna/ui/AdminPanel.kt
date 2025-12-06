@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
@@ -53,7 +53,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                 },
                 actions = {
                     IconButton(onClick = { onNavigateToUsers() }) {
-                        Icon(Icons.Default.People, contentDescription = "Kullanıcılar")
+                        Icon(Icons.Default.Person, contentDescription = "Kullanıcılar")
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
