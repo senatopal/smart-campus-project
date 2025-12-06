@@ -44,6 +44,16 @@ fun HomeScreen(
     val scope = rememberCoroutineScope() // Drawer'ı açıp kapatmak için gerekli
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed) // Drawer durumu
 
+    // ekranlar arası geçişlerde Drawer'ın kapalı olmasını sağlamak için yardımcı fonksiyon
+    val navigateWithDrawerClosed = { action: () -> Unit ->
+        scope.launch {
+            if (drawerState.isOpen) {
+                drawerState.close()
+            }
+            action()
+        }
+    }
+
     // 1. Durumlar (State)
     var searchQuery by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf("Tümü") }
@@ -94,8 +104,10 @@ fun HomeScreen(
                     icon = { Icon(Icons.Default.Person, contentDescription = null) },
                     selected = false,
                     onClick = {
-                        scope.launch { drawerState.close() }
-                        onNavigateToProfile()
+                            // ENSURE the drawer closes fully, then navigate
+                        navigateWithDrawerClosed {
+                            onNavigateToProfile()
+                        }
                     },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
@@ -106,8 +118,10 @@ fun HomeScreen(
                     icon = { Icon(Icons.Default.ExitToApp, contentDescription = null) },
                     selected = false,
                     onClick = {
-                        scope.launch { drawerState.close() }
-                        onSignOut()
+                        // drawer'ı kapatıp sonra çıkış yap
+                        navigateWithDrawerClosed {
+                            onSignOut()
+                        }
                     },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     colors = NavigationDrawerItemDefaults.colors(
@@ -135,7 +149,8 @@ fun HomeScreen(
                     },
                     actions = {
                         if (isAdminUser) {
-                            IconButton(onClick = { onNavigateToAdmin() }) {
+                            // drawer'ı kapatıp sonra admin paneline git
+                            IconButton(onClick = { navigateWithDrawerClosed { onNavigateToAdmin() } }) {
                                 Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
                             }
                         }
@@ -152,12 +167,12 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.End
                 ) {
                     FloatingActionButton(
-                        onClick = { onNavigateToMap() },
+                        onClick = { navigateWithDrawerClosed { onNavigateToMap() } },
                     ) {
                         Icon(Icons.Default.Place, contentDescription = "Haritaya Git")
                     }
 
-                    FloatingActionButton(onClick = { onNavigateToAddReport() }) {
+                    FloatingActionButton(onClick = { navigateWithDrawerClosed { onNavigateToAddReport() } }) {
                         Icon(Icons.Default.Add, contentDescription = "Rapor Ekle")
                     }
                 }
