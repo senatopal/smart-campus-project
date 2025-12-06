@@ -132,8 +132,18 @@ fun HomeScreen(
                 )
             },
             floatingActionButton = {
-                FloatingActionButton(onClick = { onNavigateToAddReport() }) {
-                    Icon(Icons.Default.Add, contentDescription = "Rapor Ekle")
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    FloatingActionButton(
+                        onClick = { onNavigateToMap() }                    ) {
+                        Icon(Icons.Default.Map, contentDescription = "Haritaya Git")
+                    }
+
+                    FloatingActionButton(onClick = { onNavigateToAddReport() }) {
+                        Icon(Icons.Default.Add, contentDescription = "Rapor Ekle")
+                    }
                 }
             }
         ) { paddingValues ->
@@ -155,7 +165,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // FİLTRE BUTONLARI
-                val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "HARİTA", "DİĞER")
+                val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "DİĞER")
                 if (categoryScrollable) {
                     val scrollState = rememberScrollState()
                     Row(
@@ -169,13 +179,7 @@ fun HomeScreen(
                         types.forEach { type ->
                             FilterChip(
                                 selected = (selectedType == type),
-                                onClick = {
-                                    if (type == "HARİTA") {
-                                        onNavigateToMap()
-                                    } else {
-                                        selectedType = type
-                                    }
-                                },
+                                onClick = { selectedType = type },
                                 label = { Text(type) }
                             )
                         }
@@ -185,13 +189,7 @@ fun HomeScreen(
                         types.forEach { type ->
                             FilterChip(
                                 selected = (selectedType == type),
-                                onClick = {
-                                    if (type == "HARİTA") {
-                                        onNavigateToMap()
-                                    } else {
-                                        selectedType = type
-                                    }
-                                },
+                                onClick = { selectedType = type },
                                 label = { Text(type) }
                             )
                         }
