@@ -235,7 +235,7 @@ fun ReportItemCard(report: ReportEntity, onClick: () -> Unit) {
                             when (report.type) {
                                 "SAĞLIK" -> Color.Red
                                 "GÜVENLİK" -> Color.Blue
-                                "TEKNİK" -> Color.Gray
+                                "TEKNİK" -> Color(0xFFFF9800)
                                 else -> Color.Green
                             },
                             shape = androidx.compose.foundation.shape.CircleShape

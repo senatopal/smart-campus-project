@@ -207,6 +207,7 @@ fun AdminReportCard(
                     color = when (report.type) {
                         "SAĞLIK" -> Color(0xFFFFEBEE) // Açık Kırmızı
                         "GÜVENLİK" -> Color(0xFFE3F2FD) // Açık Mavi
+                        "TEKNİK" -> Color(0xFFFFECB3) // Açık Turuncu / Amber
                         else -> Color.White
                     },
                     shape = MaterialTheme.shapes.small

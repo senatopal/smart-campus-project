@@ -114,11 +114,22 @@ fun ReportDetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = item.type,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.Gray
-                    )
+                    Surface(
+                        color = when (item.type) {
+                            "SAĞLIK" -> Color(0xFFFFEBEE)
+                            "GÜVENLİK" -> Color(0xFFE3F2FD)
+                            "TEKNİK" -> Color(0xFFFFECB3)
+                            else -> Color(0xFFE8F5E9)
+                        },
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = item.type,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.Black
+                        )
+                    }
 
                     Surface(
                         color = if (item.status == "AÇIK") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,

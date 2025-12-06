@@ -1,6 +1,7 @@
 package com.arslan.shsna.ui
 
 import android.Manifest
+import android.graphics.Color as AndroidColor
 import android.preference.PreferenceManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,6 +30,8 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.content.ContextCompat
 
 @Composable
 fun MapScreen(
@@ -117,27 +120,25 @@ fun MapScreen(
                     marker.subDescription = report.type
 
                     // TÜR'E GÖRE FARKLI İKON/RENK
-                    when (report.type) {
-                        "SAĞLIK" -> {
-                            marker.icon = context.getDrawable(android.R.drawable.ic_dialog_alert)
-                            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        }
-                        "GÜVENLİK" -> {
-                            marker.icon = context.getDrawable(android.R.drawable.ic_lock_idle_lock)
-                            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        }
-                        "TEKNİK" -> {
-                            marker.icon = context.getDrawable(android.R.drawable.ic_menu_manage)
-                            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        }
-                        "HARİTA" -> {
-                            marker.icon = context.getDrawable(android.R.drawable.ic_dialog_map)
-                            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        }
-                        else -> {
-                            marker.icon = context.getDrawable(android.R.drawable.ic_dialog_info)
-                            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        }
+                    val resId = when (report.type) {
+                        "SAĞLIK" -> android.R.drawable.ic_dialog_alert
+                        "GÜVENLİK" -> android.R.drawable.ic_lock_idle_lock
+                        "TEKNİK" -> android.R.drawable.ic_menu_manage
+                        "HARİTA" -> android.R.drawable.ic_dialog_map
+                        else -> android.R.drawable.ic_dialog_info
+                    }
+
+                    val baseDrawable = context.getDrawable(resId)?.let { DrawableCompat.wrap(it).mutate() }
+                    val tintColor = when (report.type) {
+                        "SAĞLIK" -> AndroidColor.parseColor("#F44336") 
+                        "GÜVENLİK" -> AndroidColor.parseColor("#2196F3")
+                        "TEKNİK" -> AndroidColor.parseColor("#FF9800") 
+                        else -> AndroidColor.parseColor("#4CAF50")
+                    }
+
+                    if (baseDrawable != null) {
+                        DrawableCompat.setTint(baseDrawable, tintColor)
+                        marker.icon = baseDrawable
                     }
 
                     marker.setOnMarkerClickListener { _, _ ->
