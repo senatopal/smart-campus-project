@@ -211,6 +211,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text("Kategori:", fontWeight = FontWeight.Bold)
                         types.forEach { type ->
                             FilterChip(
                                 selected = (selectedType == type),
@@ -221,6 +222,7 @@ fun HomeScreen(
                     }
                 } else {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Kategori:", fontWeight = FontWeight.Bold)
                         types.forEach { type ->
                             FilterChip(
                                 selected = (selectedType == type),
