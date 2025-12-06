@@ -137,8 +137,9 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.End
                 ) {
                     FloatingActionButton(
-                        onClick = { onNavigateToMap() }                    ) {
-                        Icon(Icons.Default.Map, contentDescription = "Haritaya Git")
+                        onClick = { onNavigateToMap() },
+                    ) {
+                        Icon(Icons.Default.Place, contentDescription = "Haritaya Git")
                     }
 
                     FloatingActionButton(onClick = { onNavigateToAddReport() }) {
