@@ -1,6 +1,10 @@
 package com.arslan.shsna.ui
 
 import android.Manifest
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.Color as AndroidColor
 import android.preference.PreferenceManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,6 +89,7 @@ fun MapScreen(
     val reports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
     var selectedReport by remember { mutableStateOf<ReportEntity?>(null) }
     var mapView by remember { mutableStateOf<MapView?>(null) }
+    val fabBottomPadding = 72.dp 
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -108,7 +113,35 @@ fun MapScreen(
                     userMarker.position = location
                     userMarker.title = "📍 Konumum"
                     userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                    userMarker.icon = context.getDrawable(android.R.drawable.ic_menu_mylocation)
+
+                    // Replace small default icon with a larger custom bitmap marker for better visibility.
+                    val density = context.resources.displayMetrics.density
+                    val sizePx = (48 * density).toInt()
+                    val paddingPx = (6 * density).toInt()
+
+                    val myDrawable = context.getDrawable(android.R.drawable.ic_menu_mylocation)?.let { DrawableCompat.wrap(it).mutate() }
+                    if (myDrawable != null) {
+                        // Draw a circular white background with a subtle border and then the icon centered on top.
+                        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                        val canvas = Canvas(bitmap)
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                        paint.color = AndroidColor.WHITE
+                        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, paint)
+
+                        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                        borderPaint.style = Paint.Style.STROKE
+                        borderPaint.color = AndroidColor.parseColor("#22000000")
+                        borderPaint.strokeWidth = (2 * density)
+                        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f - borderPaint.strokeWidth / 2f, borderPaint)
+
+                        myDrawable.setBounds(paddingPx, paddingPx, sizePx - paddingPx, sizePx - paddingPx)
+                        DrawableCompat.setTint(myDrawable, AndroidColor.parseColor("#2196F3"))
+                        myDrawable.draw(canvas)
+
+                        userMarker.icon = BitmapDrawable(context.resources, bitmap)
+                    } else {
+                        userMarker.icon = context.getDrawable(android.R.drawable.ic_menu_mylocation)
+                    }
                     map.overlays.add(userMarker)
                 }
 
@@ -128,17 +161,44 @@ fun MapScreen(
                         else -> android.R.drawable.ic_dialog_info
                     }
 
+                    // Draw a custom, larger, high-contrast marker bitmap for the report icon
                     val baseDrawable = context.getDrawable(resId)?.let { DrawableCompat.wrap(it).mutate() }
                     val tintColor = when (report.type) {
-                        "SAĞLIK" -> AndroidColor.parseColor("#F44336") 
+                        "SAĞLIK" -> AndroidColor.parseColor("#F44336")
                         "GÜVENLİK" -> AndroidColor.parseColor("#2196F3")
-                        "TEKNİK" -> AndroidColor.parseColor("#FF9800") 
+                        "TEKNİK" -> AndroidColor.parseColor("#FF9800")
                         else -> AndroidColor.parseColor("#4CAF50")
                     }
 
                     if (baseDrawable != null) {
+                        val density = context.resources.displayMetrics.density
+                        val sizeDp = 64 // bigger size for better visibility
+                        val sizePx = (sizeDp * density).toInt()
+                        val paddingPx = (10 * density).toInt()
+
+                        // daha iyi görünürlük için daha büyük, yüksek kontrastlı işaretçi bitmap
+                        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                        val canvas = Canvas(bitmap)
+
+                        // bkacground dairesi
+                        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                        bgPaint.color = AndroidColor.WHITE
+                        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, bgPaint)
+
+                        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                        borderPaint.style = Paint.Style.STROKE
+                        borderPaint.color = AndroidColor.parseColor("#22000000")
+                        borderPaint.strokeWidth = (2 * density)
+                        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f - borderPaint.strokeWidth / 2f, borderPaint)
+
                         DrawableCompat.setTint(baseDrawable, tintColor)
-                        marker.icon = baseDrawable
+                        baseDrawable.setBounds(paddingPx, paddingPx, sizePx - paddingPx, sizePx - paddingPx)
+                        baseDrawable.draw(canvas)
+
+                        marker.icon = BitmapDrawable(context.resources, bitmap)
+                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                    } else {
+                        marker.icon = context.getDrawable(resId)
                     }
 
                     marker.setOnMarkerClickListener { _, _ ->
@@ -161,8 +221,8 @@ fun MapScreen(
                     }
                 },
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp),
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = fabBottomPadding),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
                 Icon(
