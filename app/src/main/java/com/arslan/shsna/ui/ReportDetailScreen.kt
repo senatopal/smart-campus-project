@@ -1,5 +1,6 @@
 package com.arslan.shsna.ui
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +34,12 @@ import com.arslan.shsna.data.entity.ReportEntity
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.ui.viewinterop.AndroidView
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,6 +49,12 @@ fun ReportDetailScreen(
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
+
+    // osm  için konfigürasyon
+    LaunchedEffect(Unit) {
+        Configuration.getInstance().load(context, context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE))
+        Configuration.getInstance().userAgentValue = context.packageName
+    }
 
     // Rapor verisini tutacak değişken
     var report by remember { mutableStateOf<ReportEntity?>(null) }
@@ -156,7 +169,7 @@ fun ReportDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // TARİH
-                val dateFormat = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("tr"))
+                val dateFormat = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale.forLanguageTag("tr"))
                 DetailRow(icon = Icons.Default.DateRange, text = dateFormat.format(Date(item.createdAt)))
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -180,17 +193,47 @@ fun ReportDetailScreen(
                 Text("Konum", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (item.latitude != 0.0) {
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(100.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .height(220.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                     ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.LocationOn, contentDescription = null)
-                                Text("Enlem: ${item.latitude}")
-                                Text("Boylam: ${item.longitude}")
-                                Text("(Harita yakında eklenecek)", fontSize = 10.sp)
+                        // OSM MapView componenti
+                        AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { ctx ->
+                                MapView(ctx).apply {
+                                    setTileSource(TileSourceFactory.MAPNIK)
+                                    setMultiTouchControls(true)
+                                    controller.setZoom(15.0)
+                                    controller.setCenter(GeoPoint(item.latitude, item.longitude))
+                                    val marker = Marker(this)
+                                    marker.position = GeoPoint(item.latitude, item.longitude)
+                                    marker.title = item.title
+                                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                    val tintColor = markerTintColorForType(item.type)
+                                    val resId = markerResForType(item.type)
+                                    marker.icon = createCircularMarkerBitmapDrawable(ctx, resId, tintColor, sizeDp = 64)
+                                        ?: ctx.getDrawable(resId)
+                                    overlays.add(marker)
+                                }
+                            },
+                            update = { map ->
+                                val tintColor = markerTintColorForType(item.type)
+                                map.controller.setCenter(GeoPoint(item.latitude, item.longitude))
+                                map.overlays.clear()
+                                val marker = Marker(map)
+                                marker.position = GeoPoint(item.latitude, item.longitude)
+                                marker.title = item.title
+                                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                val resId = markerResForType(item.type)
+                                marker.icon = createCircularMarkerBitmapDrawable(context, resId, tintColor, sizeDp = 64)
+                                    ?: context.getDrawable(resId)
+                                map.overlays.add(marker)
+                                map.invalidate()
                             }
-                        }
+                        )
                     }
                 } else {
                     Text("Konum bilgisi eklenmemiş.", color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
