@@ -1,6 +1,6 @@
 package com.arslan.shsna.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,9 +22,9 @@ import com.arslan.shsna.data.entity.UserEntity
 @Composable
 fun UsersScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
-    val db = AppDatabase.getDatabase(context)
+    val db = remember { AppDatabase.getDatabase(context) }
 
-    // Collect users from DB
+    // Kullanıcıları DB'den asenkron olarak toplar
     val users by db.userDao().getAllUsers().collectAsState(initial = emptyList())
 
     Scaffold(
@@ -47,33 +47,34 @@ fun UsersScreen(onNavigateBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
         ) {
-            Text("Kayıtlı Kullanıcılar (${users.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                "Kayıtlı Kullanıcılar (${users.size})",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+            )
 
             if (users.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Henüz kayıtlı kullanıcı yok.", color = Color.Gray)
                 }
             } else {
-                // Header Row
-                Row(modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(12.dp)) {
-                    Text("ID", modifier = Modifier.weight(0.4f), fontWeight = FontWeight.Bold)
-                    Text("İsim", modifier = Modifier.weight(1.8f), fontWeight = FontWeight.Bold)
-                    Text("Email", modifier = Modifier.weight(2f), fontWeight = FontWeight.Bold)
-                    Text("Şifre", modifier = Modifier.weight(1.6f), fontWeight = FontWeight.Bold)
-                    Text("Birim", modifier = Modifier.weight(1.6f), fontWeight = FontWeight.Bold)
-                    Text("Rol", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                }
 
-                LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
+                LazyColumn(
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp) // Kartlar arasına boşluk
+                ) {
                     items(users) { user ->
-                        UserRow(user)
-                        Divider()
+                        // Her kullanıcı için tıklanabilir kart bileşeni
+                        UserCard(
+                            user = user,
+                            onUserClick = { clickedUser ->
+
+                                println("Kullanıcı Detayları Tıklandı: ${clickedUser.fullName} (ID: ${clickedUser.userId})")
+                            }
+                        )
                     }
                 }
             }
@@ -81,16 +82,62 @@ fun UsersScreen(onNavigateBack: () -> Unit) {
     }
 }
 
+
 @Composable
-private fun UserRow(user: UserEntity) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 10.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(user.userId.toString(), modifier = Modifier.weight(0.4f))
-        Text(user.fullName, modifier = Modifier.weight(1.8f))
-        Text(user.email, modifier = Modifier.weight(2f))
-        Text(user.password, modifier = Modifier.weight(1.6f))
-        Text(user.unitDepartment, modifier = Modifier.weight(1.6f))
-        Text(user.role, modifier = Modifier.weight(1f))
+private fun UserCard(user: UserEntity, onUserClick: (UserEntity) -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onUserClick(user) } // Card tıklanabilir
+            .heightIn(min = 80.dp), // Kartın minimum yüksekliği
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Column(modifier = Modifier.weight(1f)) {
+                // İsim
+                Text(
+                    text = user.fullName,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                // Email
+                Text(
+                    text = user.email,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                // Birim ve Rol
+                Text(
+                    text = "${user.unitDepartment} (${user.role})",
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+            }
+
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.padding(start = 8.dp)
+            ) {
+                Text(
+                    text = "ID: ${user.userId}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.DarkGray
+                )
+            }
+        }
     }
 }
