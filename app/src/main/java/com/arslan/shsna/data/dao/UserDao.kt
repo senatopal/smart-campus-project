@@ -38,4 +38,8 @@ interface UserDao {
     // 6. Tüm kullanıcıları listele (Admin Paneli için)
     @Query("SELECT * FROM users ORDER BY userId DESC")
     fun getAllUsers(): Flow<List<UserEntity>>
+
+    // 7. Rol degistirme
+    @Query("UPDATE users SET role = :newRole WHERE userId = :userId")
+    suspend fun updateUserRole(userId: Int, newRole: String)
 }
