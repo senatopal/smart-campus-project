@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -22,14 +23,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.UserEntity
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UsersScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val db = remember { AppDatabase.getDatabase(context) }
+    // Veritabanı işlemleri için scope
+    val scope = rememberCoroutineScope()
 
-    // Kullanıcıları DB'den asenkron olarak toplar
+    // Kullanıcıları DB'den getir
     val users by db.userDao().getAllUsers().collectAsState(initial = emptyList())
 
     Scaffold(
@@ -71,8 +75,17 @@ fun UsersScreen(onNavigateBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(users) { user ->
-
-                        UserCard(user = user)
+                        // UserCard'a rol güncelleme fonksiyonu
+                        UserCard(
+                            user = user,
+                            onRoleChange = { newRole ->
+                                scope.launch {
+                                    // Veritabanında rolü güncelle
+                                    db.userDao().updateUserRole(user.userId, newRole)
+                                    println("${user.fullName} kullanıcısının rolü $newRole olarak güncellendi.")
+                                }
+                            }
+                        )
                     }
                 }
             }
@@ -81,8 +94,10 @@ fun UsersScreen(onNavigateBack: () -> Unit) {
 }
 
 @Composable
-private fun UserCard(user: UserEntity) {
-
+private fun UserCard(
+    user: UserEntity,
+    onRoleChange: (String) -> Unit // Rol değişince çalışacak fonksiyon
+) {
     var isExpanded by remember { mutableStateOf(false) }
 
     Card(
@@ -94,7 +109,7 @@ private fun UserCard(user: UserEntity) {
                     stiffness = Spring.StiffnessLow
                 )
             )
-            .clickable { isExpanded = !isExpanded } // Tıklayınca durumu değiştir
+            .clickable { isExpanded = !isExpanded }
             .padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -106,10 +121,8 @@ private fun UserCard(user: UserEntity) {
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // --- ÜST KISIM (Her zaman görünen özet bilgi) ---
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // --- ÜST KISIM ---
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = user.fullName,
@@ -118,13 +131,11 @@ private fun UserCard(user: UserEntity) {
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = user.unitDepartment,
+                        text = "${user.unitDepartment} • ${user.role}",
                         fontSize = 14.sp,
                         color = Color.Gray
                     )
                 }
-
-                // Ok ikonu
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = "Detay",
@@ -132,25 +143,87 @@ private fun UserCard(user: UserEntity) {
                 )
             }
 
-            // --- ALT KISIM (Sadece isExpanded true ise görünür) ---
+            // --- ALT KISIM (DETAYLAR) ---
             if (isExpanded) {
                 Spacer(modifier = Modifier.height(12.dp))
-                // Material 3'te HorizontalDivider kullanmak daha doğrudur ama Divider da çalışır
-                Divider(color = Color.LightGray, thickness = 1.dp)
+                HorizontalDivider(color = Color.LightGray, thickness = 1.dp)
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Kullanıcı Detay Bilgileri
                 DetailRow(label = "Kullanıcı ID:", value = user.userId.toString())
                 DetailRow(label = "E-posta:", value = user.email)
                 DetailRow(label = "Şifre:", value = user.password)
-                DetailRow(label = "Rol:", value = user.role)
+
+                // ROL DEĞİŞTİRME SATIRI
+                RoleEditRow(currentRole = user.role, onRoleSelected = onRoleChange)
+
                 DetailRow(label = "Birim:", value = user.unitDepartment)
             }
         }
     }
 }
 
-// Yardımcı bileşen
+// Rol değiştirmek için özel satır tasarımı
+@Composable
+fun RoleEditRow(currentRole: String, onRoleSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) } // Menü açık mı?
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Rol:",
+            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        // Rolü ve Edit butonunu yan yana
+        Box(modifier = Modifier.weight(2f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable { expanded = true }
+            ) {
+                Text(
+                    text = currentRole,
+                    color = if (currentRole == "Admin") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Rolü Düzenle",
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // Açılır Menü (Dropdown)
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("User") },
+                    onClick = {
+                        onRoleSelected("User")
+                        expanded = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Admin") },
+                    onClick = {
+                        onRoleSelected("Admin")
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun DetailRow(label: String, value: String) {
     Row(
