@@ -42,6 +42,8 @@ interface UserDao {
     // 7. Rol degistirme
     @Query("UPDATE users SET role = :newRole WHERE userId = :userId")
     suspend fun updateUserRole(userId: Int, newRole: String)
-
+    // 8. ŞİFRE SIFIRLAMA
+    @Query("UPDATE users SET password = :newPassword WHERE userId = :userId")
+    suspend fun updateUserPassword(userId: Int, newPassword: String)
 
 }

@@ -28,7 +28,7 @@ import androidx.core.content.ContextCompat
 import com.arslan.shsna.ui.NotificationHelper
 import com.arslan.shsna.ui.ProfileSettingsScreen
 import com.arslan.shsna.ui.UsersScreen
-
+import com.arslan.shsna.ui.ForgotPasswordScreen
 
 class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
@@ -65,9 +65,14 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("register/$isAdmin")
                                 },
                                 onNavigateToForgotPassword = {
-
+                                    navController.navigate("forgot_password")
                                 }
 
+                            )
+                        }
+                        composable("forgot_password") {
+                            ForgotPasswordScreen(
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
 
