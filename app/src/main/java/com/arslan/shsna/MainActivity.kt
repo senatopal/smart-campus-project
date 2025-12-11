@@ -63,6 +63,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onNavigateToRegister = { isAdmin ->
                                     navController.navigate("register/$isAdmin")
+                                },
+                                onNavigateToForgotPassword = {
+
                                 }
 
                             )

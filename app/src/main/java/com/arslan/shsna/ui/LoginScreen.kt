@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 fun LoginScreen(
     onLoginSuccess: (isAdmin: Boolean) -> Unit, // Başarılı girişte admin durumu üst katmana iletiliyor
     onNavigateToRegister: (isAdmin: Boolean) -> Unit, // Pass admin toggle to register screen
-
+    onNavigateToForgotPassword: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -66,7 +66,21 @@ fun LoginScreen(
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            // Şimdilik sadece tıklandığında üst katmana (MainActivity'ye) haber veriyor.
+
+            TextButton(onClick = onNavigateToForgotPassword) {
+                Text(
+                    text = "Şifremi Unuttum?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Kullanıcı rolü seçimi için anahtar (switch) yapısı
         Row(
