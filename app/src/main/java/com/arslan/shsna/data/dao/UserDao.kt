@@ -42,4 +42,6 @@ interface UserDao {
     // 7. Rol degistirme
     @Query("UPDATE users SET role = :newRole WHERE userId = :userId")
     suspend fun updateUserRole(userId: Int, newRole: String)
+
+
 }

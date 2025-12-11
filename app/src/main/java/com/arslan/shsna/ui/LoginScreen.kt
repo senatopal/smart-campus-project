@@ -17,7 +17,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun LoginScreen(
     onLoginSuccess: (isAdmin: Boolean) -> Unit, // Başarılı girişte admin durumu üst katmana iletiliyor
-    onNavigateToRegister: (isAdmin: Boolean) -> Unit // Pass admin toggle to register screen
+    onNavigateToRegister: (isAdmin: Boolean) -> Unit, // Pass admin toggle to register screen
+
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -133,5 +134,6 @@ fun LoginScreen(
         }) {
             Text("Hesabın yok mu? Kayıt Ol")
         }
+
     }
 }
