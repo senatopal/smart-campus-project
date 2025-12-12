@@ -10,8 +10,12 @@ import android.preference.PreferenceManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
@@ -39,7 +43,8 @@ import androidx.core.content.ContextCompat
 
 @Composable
 fun MapScreen(
-    onNavigateToDetail: (Int) -> Unit
+    onNavigateToDetail: (Int) -> Unit,
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
@@ -93,20 +98,20 @@ fun MapScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                MapView(ctx).apply {
-                    setTileSource(TileSourceFactory.MAPNIK)
-                    setMultiTouchControls(true)
-                    controller.setZoom(15.0)
+         AndroidView(
+             modifier = Modifier.fillMaxSize(),
+             factory = { ctx ->
+                 MapView(ctx).apply {
+                     setTileSource(TileSourceFactory.MAPNIK)
+                     setMultiTouchControls(true)
+                     controller.setZoom(15.0)
 
-                    controller.setCenter(userLocation ?: GeoPoint(39.9030394, 41.2658521))
-                    mapView = this
-                }
-            },
-            update = { map ->
-                map.overlays.clear()
+                     controller.setCenter(userLocation ?: GeoPoint(39.9030394, 41.2658521))
+                     mapView = this
+                 }
+             },
+             update = { map ->
+                 map.overlays.clear()
 
                 userLocation?.let { location ->
                     val userMarker = Marker(map)
@@ -168,9 +173,45 @@ fun MapScreen(
 
                 map.invalidate()
             }
-        )
+         )
 
         if (hasLocationPermission && userLocation != null) {
+            val zoomColumnBottomPadding = fabBottomPadding + 64.dp 
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = zoomColumnBottomPadding)
+            ) {
+                FloatingActionButton(
+                    onClick = {
+                        mapView?.controller?.setZoom((mapView?.zoomLevelDouble ?: 15.0) + 1.0)
+                    },
+                    modifier = Modifier.size(56.dp),
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Zoom In", tint = Color.White)
+                }
+
+                FloatingActionButton(
+                    onClick = {
+                        mapView?.controller?.setZoom((mapView?.zoomLevelDouble ?: 15.0) - 1.0)
+                    },
+                    modifier = Modifier.size(56.dp),
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(Icons.Default.Remove, contentDescription = "Zoom Out", tint = Color.White)
+                }
+                FloatingActionButton(
+                    onClick = { onBack() },
+                    modifier = Modifier.size(56.dp),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Geri", tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+
             FloatingActionButton(
                 onClick = {
                     userLocation?.let { location ->
@@ -180,7 +221,8 @@ fun MapScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = fabBottomPadding),
+                    .padding(end = 16.dp, bottom = fabBottomPadding)
+                    .size(56.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
                 Icon(

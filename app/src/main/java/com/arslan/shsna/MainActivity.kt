@@ -165,7 +165,8 @@ class MainActivity : ComponentActivity() {
                             MapScreen(
                                 onNavigateToDetail = { reportId ->
                                     navController.navigate("detail/$reportId")
-                                }
+                                },
+                                onBack = { navController.popBackStack() }
                             )
                         }
                         composable("users") {
