@@ -35,6 +35,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -49,6 +50,10 @@ fun ReportDetailScreen(
 ) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
+    val userId = com.arslan.shsna.SessionManager.getUserId(context)
+    val followingDao = db.followingDao()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     // osm  için konfigürasyon
     LaunchedEffect(Unit) {
@@ -59,16 +64,21 @@ fun ReportDetailScreen(
     // Rapor verisini tutacak değişken
     var report by remember { mutableStateOf<ReportEntity?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    var isFollowing by remember { mutableStateOf(false) }
     var showImageDialog by remember { mutableStateOf(false) } 
     var dialogImagePath by remember { mutableStateOf<String?>(null) }
 
     // Ekran açılınca veriyi çek
     LaunchedEffect(reportId) {
         report = db.reportDao().getReportById(reportId)
+        if (userId != -1) {
+            isFollowing = followingDao.countFollowing(userId, reportId) > 0
+        }
         isLoading = false
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Bildirim Detayı") },
@@ -79,6 +89,28 @@ fun ReportDetailScreen(
                             contentDescription = "Geri",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
+                    }
+                },
+                actions = {
+                    TextButton(onClick = {
+                        if (userId == -1) {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Lütfen önce giriş yapın")
+                            }
+                        } else {
+                            val currentlyFollowing = isFollowing
+                            coroutineScope.launch {
+                                if (currentlyFollowing) {
+                                    followingDao.deleteFollowingByUserAndReport(userId, reportId)
+                                    isFollowing = false
+                                } else {
+                                    followingDao.insertFollowing(com.arslan.shsna.data.entity.FollowingEntity(userId = userId, reportId = reportId))
+                                    isFollowing = true
+                                }
+                            }
+                        }
+                    }) {
+                        Text(if (isFollowing) "Takipten çıkar" else "Takip et")
                     }
                 }
             )

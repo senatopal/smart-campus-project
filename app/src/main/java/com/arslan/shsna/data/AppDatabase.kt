@@ -7,16 +7,19 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.arslan.shsna.data.dao.ReportDao
 import com.arslan.shsna.data.dao.UserDao
+import com.arslan.shsna.data.dao.FollowingDao
 import com.arslan.shsna.data.entity.ReportEntity
 import com.arslan.shsna.data.entity.UserEntity
+import com.arslan.shsna.data.entity.FollowingEntity
 
 @Database(
     entities =
         [
             UserEntity::class,
             ReportEntity::class,
+            FollowingEntity::class
         ]
-    , version = 6, // bumped from 5 to 6 to add photo_path
+    , version = 7, // bumped to add followings table
     exportSchema = false
 )
 
@@ -24,6 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
     abstract fun reportDao(): ReportDao
+    abstract fun followingDao(): FollowingDao
 
     companion object {
         @Volatile

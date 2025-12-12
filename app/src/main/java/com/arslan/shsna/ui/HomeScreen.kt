@@ -68,14 +68,26 @@ fun HomeScreen(
 
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
 
-    // 3. Listeyi filtreleme
-    val filteredReports = allReports.filter { report ->
-        val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
-                report.description.contains(searchQuery, ignoreCase = true)
-        val matchesType = if (selectedType == "Tümü") true else report.type == selectedType
-        val matchesStatus = if (selectedStatus == "Tümü") true else report.status == selectedStatus
+    val currentUserId = com.arslan.shsna.SessionManager.getUserId(context)
+    val followedReports by if (currentUserId != -1) db.followingDao().getFollowedReports(currentUserId).collectAsState(initial = emptyList()) else remember { mutableStateOf(emptyList()) }
 
-        matchesSearch && matchesType && matchesStatus
+    // 3. Listeyi filtreleme
+    val filteredReports = if (selectedType == "TAKİP") {
+        followedReports.filter { report ->
+            val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
+                    report.description.contains(searchQuery, ignoreCase = true)
+            val matchesStatus = if (selectedStatus == "Tümü") true else report.status == selectedStatus
+            matchesSearch && matchesStatus
+        }
+    } else {
+        allReports.filter { report ->
+            val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
+                    report.description.contains(searchQuery, ignoreCase = true)
+            val matchesType = if (selectedType == "Tümü") true else report.type == selectedType
+            val matchesStatus = if (selectedStatus == "Tümü") true else report.status == selectedStatus
+
+            matchesSearch && matchesType && matchesStatus
+        }
     }
 
     val sortedReports = when (selectedSort) {
@@ -204,7 +216,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // FİLTRE BUTONLARI
-                val types = listOf("Tümü", "SAĞLIK", "GÜVENLİK", "TEKNİK", "DİĞER")
+                val types = listOf("Tümü", "TAKİP", "SAĞLIK", "GÜVENLİK", "TEKNİK", "DİĞER")
 
                 // durum listesi
                 val statuses = listOf("Tümü", "AÇIK", "İNCELENİYOR", "ÇÖZÜLDÜ")
