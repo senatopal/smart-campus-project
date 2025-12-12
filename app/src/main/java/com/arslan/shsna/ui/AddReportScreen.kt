@@ -33,6 +33,7 @@ import com.arslan.shsna.SessionManager
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
 import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.launch
@@ -323,11 +324,13 @@ fun AddReportScreen(
                         val notifRepo = com.arslan.shsna.data.repository.NotificationsRepository(
                             db.notificationDao(), db.userDao(), db.followingDao(), db.notificationPreferenceDao()
                         )
-                        notifRepo.notifyAllUsersForCategory(
-                            category = newReport.type,
-                            title = "Yeni bildirim: ${newReport.title}",
-                            message = newReport.description
-                        )
+                        scope.launch(Dispatchers.IO) {
+                            notifRepo.notifyAllUsersForCategory(
+                                category = newReport.type,
+                                title = "Yeni bildirim: ${newReport.title}",
+                                message = newReport.description
+                            )
+                        }
 
                         Toast.makeText(context, "Bildirim başarıyla oluşturuldu", Toast.LENGTH_LONG).show()
                         onNavigateBack() // İşlem bitince ana sayfaya dön

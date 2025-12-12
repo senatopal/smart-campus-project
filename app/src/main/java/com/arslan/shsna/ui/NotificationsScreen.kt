@@ -27,6 +27,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -128,8 +136,41 @@ fun NotificationsScreen(onNavigateBack: () -> Unit) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Henüz bildirim yok.")
+            val notifications by db.notificationDao().getNotificationsForUser(currentUserId).collectAsState(initial = emptyList())
+
+            if (notifications.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Henüz bildirim yok.")
+                }
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(notifications) { notif ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(vertical = 6.dp)
+                                .clickable {
+                                    // mark as read
+                                    scope.launch(Dispatchers.IO) {
+                                        db.notificationDao().markAsRead(notif.id)
+                                    }
+                                },
+                            elevation = CardDefaults.cardElevation(2.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
+                                    Text(notif.title, fontWeight = FontWeight.Bold)
+                                    if (!notif.isRead) Text("Yeni", color = Color.Red)
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(notif.message)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                val dateFormat = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
+                                Text(dateFormat.format(java.util.Date(notif.createdAt)), fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.align(Alignment.End))
+                            }
+                        }
+                    }
+                }
             }
         }
     }

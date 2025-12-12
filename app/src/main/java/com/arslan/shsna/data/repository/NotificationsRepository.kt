@@ -1,9 +1,12 @@
 package com.arslan.shsna.data.repository
 
+import android.util.Log
 import com.arslan.shsna.data.dao.FollowingDao
 import com.arslan.shsna.data.dao.NotificationDao
 import com.arslan.shsna.data.dao.UserDao
 import com.arslan.shsna.data.entity.NotificationEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /*
  * Bu sınıf bildirim oluşturma işlevlerini merkezileştirir. Aşağıdaki görevleri yerine getirir:
@@ -25,44 +28,52 @@ class NotificationsRepository(
 
     suspend fun notifyAllUsersForCategory(category: String, title: String, message: String) {
         // sadece bu kategoriye abone olan kullanıcılara bildirim gönder
-        val userIds = notificationPreferenceDao.getUserIdsForCategory(category)
-        if (userIds.isEmpty()) return
-        userIds.forEach { userId ->
-            val n = NotificationEntity(
-                userId = userId,
-                type = "CATEGORY",
-                category = category,
-                title = title,
-                message = message
-            )
-            notificationDao.insert(n)
-        }
+            withContext(Dispatchers.IO) {
+                val userIds = notificationPreferenceDao.getUserIdsForCategory(category)
+                Log.d("NotificationsRepo", "notifyAllUsersForCategory category=$category userCount=${userIds.size}")
+                if (userIds.isEmpty()) return@withContext
+                userIds.forEach { userId ->
+                    val n = NotificationEntity(
+                        userId = userId,
+                        type = "CATEGORY",
+                        category = category,
+                        title = title,
+                        message = message
+                    )
+                    notificationDao.insert(n)
+                }
+            }
     }
 
     suspend fun notifySystemAlertToAll(title: String, message: String) {
-        val users = userDao.getAllUsersOnce()
-        users.forEach { user ->
-            val n = NotificationEntity(
-                userId = user.userId,
-                type = "SYSTEM",
-                title = title,
-                message = message
-            )
-            notificationDao.insert(n)
+        withContext(Dispatchers.IO) {
+            val users = userDao.getAllUsersOnce()
+            users.forEach { user ->
+                val n = NotificationEntity(
+                    userId = user.userId,
+                    type = "SYSTEM",
+                    title = title,
+                    message = message
+                )
+                notificationDao.insert(n)
+            }
         }
     }
 
     suspend fun notifyFollowersOfReport(reportId: Int, title: String, message: String) {
-        val followerIds = followingDao.getFollowersForReport(reportId)
-        followerIds.forEach { userId ->
-            val n = NotificationEntity(
-                userId = userId,
-                type = "FOLLOWED_REPORT",
-                reportId = reportId,
-                title = title,
-                message = message
-            )
-            notificationDao.insert(n)
+        withContext(Dispatchers.IO) {
+            val followerIds = followingDao.getFollowersForReport(reportId)
+            Log.d("NotificationsRepo", "notifyFollowersOfReport reportId=$reportId followerCount=${followerIds.size}")
+            followerIds.forEach { userId ->
+                val n = NotificationEntity(
+                    userId = userId,
+                    type = "FOLLOWED_REPORT",
+                    reportId = reportId,
+                    title = title,
+                    message = message
+                )
+                notificationDao.insert(n)
+            }
         }
     }
 }
