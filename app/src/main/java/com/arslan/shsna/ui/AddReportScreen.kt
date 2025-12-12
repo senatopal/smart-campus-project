@@ -320,6 +320,15 @@ fun AddReportScreen(
 
                         db.reportDao().insertReport(newReport)
 
+                        val notifRepo = com.arslan.shsna.data.repository.NotificationsRepository(
+                            db.notificationDao(), db.userDao(), db.followingDao()
+                        )
+                        notifRepo.notifyAllUsersForCategory(
+                            category = newReport.type,
+                            title = "Yeni bildirim: ${newReport.title}",
+                            message = newReport.description
+                        )
+
                         Toast.makeText(context, "Bildirim başarıyla oluşturuldu", Toast.LENGTH_LONG).show()
                         onNavigateBack() // İşlem bitince ana sayfaya dön
                     }

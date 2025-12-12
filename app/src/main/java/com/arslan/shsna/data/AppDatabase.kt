@@ -8,18 +8,21 @@ import androidx.room.RoomDatabase
 import com.arslan.shsna.data.dao.ReportDao
 import com.arslan.shsna.data.dao.UserDao
 import com.arslan.shsna.data.dao.FollowingDao
+import com.arslan.shsna.data.dao.NotificationDao
 import com.arslan.shsna.data.entity.ReportEntity
 import com.arslan.shsna.data.entity.UserEntity
 import com.arslan.shsna.data.entity.FollowingEntity
+import com.arslan.shsna.data.entity.NotificationEntity
 
 @Database(
     entities =
         [
             UserEntity::class,
             ReportEntity::class,
-            FollowingEntity::class
+            FollowingEntity::class,
+            NotificationEntity::class
         ]
-    , version = 7, // bumped to add followings table
+    , version = 8, // bumped to add notifications table
     exportSchema = false
 )
 
@@ -28,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun reportDao(): ReportDao
     abstract fun followingDao(): FollowingDao
+    abstract fun notificationDao(): NotificationDao
 
     companion object {
         @Volatile

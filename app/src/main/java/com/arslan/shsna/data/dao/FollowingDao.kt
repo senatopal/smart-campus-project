@@ -20,4 +20,7 @@ interface FollowingDao {
 
     @Query("SELECT r.* FROM reports r INNER JOIN followings f ON r.reportId = f.report_id WHERE f.user_id = :userId ORDER BY f.created_at DESC")
     fun getFollowedReports(userId: Int): Flow<List<ReportEntity>>
+
+    @Query("SELECT user_id FROM followings WHERE report_id = :reportId")
+    suspend fun getFollowersForReport(reportId: Int): List<Int>
 }

@@ -39,6 +39,10 @@ interface UserDao {
     @Query("SELECT * FROM users ORDER BY userId DESC")
     fun getAllUsers(): Flow<List<UserEntity>>
 
+    // 6b. Tüm kullanıcıları tek seferlik almak (repository helper)
+    @Query("SELECT * FROM users ORDER BY userId DESC")
+    suspend fun getAllUsersOnce(): List<UserEntity>
+
     // 7. Rol degistirme
     @Query("UPDATE users SET role = :newRole WHERE userId = :userId")
     suspend fun updateUserRole(userId: Int, newRole: String)
