@@ -144,14 +144,22 @@ fun HomeScreen(
                                 drawerState.open()
                             }
                         }) {
-                            Icon(Icons.Default.Menu, contentDescription = "Menüyü Aç")
+                            Icon(
+                                Icons.Default.Menu,
+                                contentDescription = "Menüyü Aç",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         }
                     },
                     actions = {
                         if (isAdminUser) {
                             // drawer'ı kapatıp sonra admin paneline git
                             IconButton(onClick = { navigateWithDrawerClosed { onNavigateToAdmin() } }) {
-                                Icon(Icons.Default.Settings, contentDescription = "Admin Paneli")
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = "Admin Paneli",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
                             }
                         }
                     },

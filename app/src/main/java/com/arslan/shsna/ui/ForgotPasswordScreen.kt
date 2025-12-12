@@ -42,7 +42,11 @@ fun ForgotPasswordScreen(onNavigateBack: () -> Unit) {
                 title = { Text("Şifre Sıfırlama") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Geri")
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Geri",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             )
