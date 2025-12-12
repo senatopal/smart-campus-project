@@ -46,8 +46,7 @@ fun ProfileSettingsScreen(
     var fullNameInput by remember { mutableStateOf("") }
     var emailInput by remember { mutableStateOf("") }
 
-
-    // var departmentInput by remember { mutableStateOf("") }
+    var departmentInput by remember { mutableStateOf("") }
 
     // Şifre Değiştirme/Yenileme Alanları
     var currentPasswordInput by remember { mutableStateOf("") }
@@ -66,8 +65,7 @@ fun ProfileSettingsScreen(
                 fullNameInput = user.fullName
                 emailInput = user.email
 
-
-                // departmentInput = user.department ?: ""
+                departmentInput = user.unitDepartment
             }
         }
         isLoading = false
@@ -127,7 +125,6 @@ fun ProfileSettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                /*
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = departmentInput,
@@ -135,7 +132,6 @@ fun ProfileSettingsScreen(
                     label = { Text("Birim / Bölüm") },
                     modifier = Modifier.fillMaxWidth()
                 )
-                */
 
                 Spacer(Modifier.height(24.dp))
                 HorizontalDivider()
@@ -185,8 +181,8 @@ fun ProfileSettingsScreen(
 
                             val userToUpdate = currentUser!!.copy(
                                 fullName = fullNameInput,
-                                email = emailInput
-                                // department = departmentInput
+                                email = emailInput,
+                                unitDepartment = if (departmentInput.isBlank()) currentUser!!.unitDepartment else departmentInput
                             )
 
                             // Şifre değiştirme islemi/kontrol
