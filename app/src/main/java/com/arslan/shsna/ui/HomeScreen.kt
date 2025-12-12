@@ -33,6 +33,7 @@ fun HomeScreen(
     onNavigateToMap: () -> Unit,
     onNavigateToAdmin: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
     onSignOut: () -> Unit,
     categoryScrollable: Boolean = true
 ) {
@@ -109,6 +110,19 @@ fun HomeScreen(
                     fontSize = 20.sp
                 )
                 HorizontalDivider()
+
+                // Bildirimler Butonu
+                NavigationDrawerItem(
+                    label = { Text("Bildirimler") },
+                    icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                    selected = false,
+                    onClick = {
+                        navigateWithDrawerClosed {
+                            onNavigateToNotifications()
+                        }
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
 
                 // Profil Ayarları Butonu
                 NavigationDrawerItem(

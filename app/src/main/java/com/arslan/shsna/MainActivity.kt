@@ -29,6 +29,7 @@ import com.arslan.shsna.ui.NotificationHelper
 import com.arslan.shsna.ui.ProfileSettingsScreen
 import com.arslan.shsna.ui.UsersScreen
 import com.arslan.shsna.ui.ForgotPasswordScreen
+import com.arslan.shsna.ui.NotificationsScreen
 
 class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
@@ -112,11 +113,19 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToProfile = {
                                     navController.navigate("profile")
                                 },
+                                onNavigateToNotifications = {
+                                    navController.navigate("notifications")
+                                },
                                 onSignOut = {
                                     navController.navigate("login") {
                                         popUpTo("home") { inclusive = true }
                                     }
                                 }
+                            )
+                        }
+                        composable("notifications") {
+                            NotificationsScreen(
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
                         composable("profile") {
