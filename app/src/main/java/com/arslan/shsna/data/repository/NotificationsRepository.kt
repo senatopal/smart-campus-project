@@ -19,14 +19,17 @@ import com.arslan.shsna.data.entity.NotificationEntity
 class NotificationsRepository(
     private val notificationDao: NotificationDao,
     private val userDao: UserDao,
-    private val followingDao: FollowingDao
+    private val followingDao: FollowingDao,
+    private val notificationPreferenceDao: com.arslan.shsna.data.dao.NotificationPreferenceDao
 ) {
 
     suspend fun notifyAllUsersForCategory(category: String, title: String, message: String) {
-        val users = userDao.getAllUsersOnce()
-        users.forEach { user ->
+        // sadece bu kategoriye abone olan kullanıcılara bildirim gönder
+        val userIds = notificationPreferenceDao.getUserIdsForCategory(category)
+        if (userIds.isEmpty()) return
+        userIds.forEach { userId ->
             val n = NotificationEntity(
-                userId = user.userId,
+                userId = userId,
                 type = "CATEGORY",
                 category = category,
                 title = title,

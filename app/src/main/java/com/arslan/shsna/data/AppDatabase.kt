@@ -9,10 +9,12 @@ import com.arslan.shsna.data.dao.ReportDao
 import com.arslan.shsna.data.dao.UserDao
 import com.arslan.shsna.data.dao.FollowingDao
 import com.arslan.shsna.data.dao.NotificationDao
+import com.arslan.shsna.data.dao.NotificationPreferenceDao
 import com.arslan.shsna.data.entity.ReportEntity
 import com.arslan.shsna.data.entity.UserEntity
 import com.arslan.shsna.data.entity.FollowingEntity
 import com.arslan.shsna.data.entity.NotificationEntity
+import com.arslan.shsna.data.entity.NotificationPreferenceEntity
 
 @Database(
     entities =
@@ -20,9 +22,10 @@ import com.arslan.shsna.data.entity.NotificationEntity
             UserEntity::class,
             ReportEntity::class,
             FollowingEntity::class,
-            NotificationEntity::class
+            NotificationEntity::class,
+            NotificationPreferenceEntity::class
         ]
-    , version = 8, // bumped to add notifications table
+    , version = 9, // bumped to add notification preferences table
     exportSchema = false
 )
 
@@ -32,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reportDao(): ReportDao
     abstract fun followingDao(): FollowingDao
     abstract fun notificationDao(): NotificationDao
+    abstract fun notificationPreferenceDao(): NotificationPreferenceDao
 
     companion object {
         @Volatile

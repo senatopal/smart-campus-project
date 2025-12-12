@@ -114,6 +114,10 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                 scope.launch(Dispatchers.IO) {
                                     val updatedReport = report.copy(status = newStatus)
                                     db.reportDao().updateReport(updatedReport)
+                                    val notifRepo = com.arslan.shsna.data.repository.NotificationsRepository(
+                                        db.notificationDao(), db.userDao(), db.followingDao(), db.notificationPreferenceDao()
+                                    )
+                                    notifRepo.notifyFollowersOfReport(report.reportId, "Bildirim Güncellendi: ${report.title}", "Bildirimin durumu '$newStatus' olarak değiştirildi.")
                                 }
                                 NotificationHelper.showNotification(
                                     context,

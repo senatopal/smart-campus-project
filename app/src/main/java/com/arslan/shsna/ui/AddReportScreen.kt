@@ -321,7 +321,7 @@ fun AddReportScreen(
                         db.reportDao().insertReport(newReport)
 
                         val notifRepo = com.arslan.shsna.data.repository.NotificationsRepository(
-                            db.notificationDao(), db.userDao(), db.followingDao()
+                            db.notificationDao(), db.userDao(), db.followingDao(), db.notificationPreferenceDao()
                         )
                         notifRepo.notifyAllUsersForCategory(
                             category = newReport.type,
