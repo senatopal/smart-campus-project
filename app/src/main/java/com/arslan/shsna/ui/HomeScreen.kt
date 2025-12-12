@@ -329,18 +329,11 @@ fun ReportItemCard(report: ReportEntity, onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .background(
-                            when (report.type) {
-                                "SAĞLIK" -> Color.Red
-                                "GÜVENLİK" -> Color.Blue
-                                "TEKNİK" -> Color(0xFFFF9800)
-                                else -> Color.Green
-                            },
-                            shape = androidx.compose.foundation.shape.CircleShape
-                        )
+                Icon(
+                    imageVector = iconForType(report.type),
+                    contentDescription = report.type,
+                    tint = markerTintComposeColorForType(report.type),
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = report.type, fontSize = 12.sp, color = Color.Gray)
@@ -385,3 +378,14 @@ fun ReportItemCard(report: ReportEntity, onClick: () -> Unit) {
         }
     }
 }
+
+fun iconForType(type: String) = when (type) {
+    "SAĞLIK" -> Icons.Default.LocalHospital
+    "GÜVENLİK" -> Icons.Default.Security
+    "TEKNİK" -> Icons.Default.Build
+    "HARİTA" -> Icons.Default.Place
+    else -> Icons.Default.Info
+}
+
+// android rengini compose color'a çevirme
+fun markerTintComposeColorForType(type: String): Color = Color(markerTintColorForType(type))
