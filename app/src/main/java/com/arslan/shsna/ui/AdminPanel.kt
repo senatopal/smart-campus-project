@@ -29,7 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import com.arslan.shsna.ui.NotificationHelper
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.LocalContentColor // CompositionLocalProvider için gerekli
+import androidx.compose.material3.LocalContentColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +44,9 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
     // Acil durum dialog kontrolü
     var showEmergencyDialog by remember { mutableStateOf(false) }
     var emergencyMessage by remember { mutableStateOf("") }
+
+    var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
+    var reportToDelete by remember { mutableStateOf<ReportEntity?>(null) }
 
     Scaffold(
         topBar = {
@@ -145,8 +148,9 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                 }
                                 Toast.makeText(context, "Açıklama güncellendi.", Toast.LENGTH_SHORT).show()
                             },
+                            // UYGUNSUZ İŞARETLEME VE SİLME DİYALOGUNU BAŞLATMA MANTIĞI
                             onMarkAsInappropriate = {
-                                // Uygunsuz olarak işaretleme mantığı
+                                // 1. Durumu "UYGUNSUZ" olarak güncelle
                                 val newStatus = "UYGUNSUZ"
                                 scope.launch(Dispatchers.IO) {
                                     val updatedReport = report.copy(status = newStatus)
@@ -157,7 +161,11 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                     "Bildirim İşaretlendi: ${report.title}",
                                     "Bu bildirim uygunsuz içerik nedeniyle '$newStatus' olarak işaretlendi."
                                 )
-                                Toast.makeText(context, "Bildirim '$newStatus' olarak işaretlendi.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Bildirim '$newStatus' olarak işaretlendi. Silme onayı bekleniyor.", Toast.LENGTH_SHORT).show()
+
+                                // 2. Silme onayı dialogunu tetikle
+                                reportToDelete = report
+                                showDeleteConfirmationDialog = true
                             }
                         )
                     }
@@ -221,6 +229,43 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
             }
         )
     }
+
+    if (showDeleteConfirmationDialog && reportToDelete != null) {
+        val report = reportToDelete!!
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteConfirmationDialog = false
+                reportToDelete = null
+            },
+            title = { Text("Bildirimi Silme Onayı") },
+            text = { Text("${report.title} başlıklı, uygunsuz olarak işaretlenen bildirimi kalıcı olarak silmek istediğinizden emin misiniz?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            db.reportDao().deleteReport(report)
+                        }
+                        Toast.makeText(context, "Bildirim silindi: ${report.title}", Toast.LENGTH_SHORT).show()
+                        showDeleteConfirmationDialog = false
+                        reportToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                ) {
+                    Text("Evet, Sil", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showDeleteConfirmationDialog = false
+                    reportToDelete = null
+                    Toast.makeText(context, "Silme işlemi iptal edildi. Bildirim durumu 'UYGUNSUZ' olarak kaldı.", Toast.LENGTH_SHORT).show()
+                }) {
+                    Text("Hayır, İptal Et")
+                }
+            }
+        )
+    }
+    // ------------------------------------------
 }
 
 // --- KART TASARIMI ---
@@ -401,13 +446,13 @@ fun AdminReportCard(
                                     expanded = false
                                 }
                             )
-
                             Divider()
+                            // CompositionLocalProvider kullanarak metin ve ikon rengini doğrudan kırmızı yapıyoruz
                             CompositionLocalProvider(LocalContentColor provides Color.Red) {
                                 DropdownMenuItem(
                                     text = { Text("❌  UYGUNSUZ OLARAK İŞARETLE", fontWeight = FontWeight.SemiBold) },
                                     onClick = {
-                                        onMarkAsInappropriate()
+                                        onMarkAsInappropriate() // Bu çağrı, üstteki AlertDialog'u tetikleyecek.
                                         expanded = false
                                     },
                                     leadingIcon = { Icon(Icons.Default.ReportProblem, contentDescription = null) }
