@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,9 +34,9 @@ import com.arslan.shsna.ui.NotificationHelper
 fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> Unit = {}) {
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
-    val scope = rememberCoroutineScope() // Veritabanı yazma işlemleri için
+    val scope = rememberCoroutineScope()
 
-    // Tüm raporların veritabanından çekilmesi (Admin hepsini görür, Flow olduğu için canlı güncellenir)
+    // Tüm raporların veritabanından çekilmesi
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
 
     // Acil durum dialog kontrolü
@@ -75,7 +76,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             // --- 1. ACİL DURUM BUTONU ---
 
@@ -84,7 +85,8 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(56.dp)
+                    .padding(top = 16.dp), // TopAppBar altından boşluk
                 shape = MaterialTheme.shapes.medium,
                 elevation = ButtonDefaults.buttonElevation(8.dp)
             ) {
@@ -110,7 +112,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                         AdminReportCard(
                             report = report,
                             onStatusChange = { newStatus ->
-                                // Veritabanında güncelleme (ReportDao @Update kullanır)
+                                // Durum güncelleme mantığı
                                 scope.launch(Dispatchers.IO) {
                                     val updatedReport = report.copy(status = newStatus)
                                     db.reportDao().updateReport(updatedReport)
@@ -127,11 +129,19 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                 Toast.makeText(context, "Durum güncellendi: $newStatus", Toast.LENGTH_SHORT).show()
                             },
                             onDeleteClick = {
-                                // Veritabanından silme (ReportDao @Delete kullanır)
+                                // Silme mantığı
                                 scope.launch(Dispatchers.IO) {
                                     db.reportDao().deleteReport(report)
                                 }
                                 Toast.makeText(context, "Bildirim silindi.", Toast.LENGTH_SHORT).show()
+                            },
+                            onUpdateDescription = { newDescription ->
+                                // Açıklama güncelleme mantığı
+                                scope.launch(Dispatchers.IO) {
+                                    val updatedReport = report.copy(description = newDescription)
+                                    db.reportDao().updateReport(updatedReport)
+                                }
+                                Toast.makeText(context, "Açıklama güncellendi.", Toast.LENGTH_SHORT).show()
                             }
                         )
                     }
@@ -202,9 +212,12 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
 fun AdminReportCard(
     report: ReportEntity,
     onStatusChange: (String) -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onUpdateDescription: (String) -> Unit // Yeni lambda
 ) {
     var expanded by remember { mutableStateOf(false) } // Dropdown menü kontrolü
+    var isEditing by remember { mutableStateOf(false) } // Düzenleme modu kontrolü
+    var editableDescription by remember { mutableStateOf(report.description) } // Düzenlenebilir açıklama
 
     Card(
         modifier = Modifier
@@ -250,7 +263,51 @@ fun AdminReportCard(
             }
 
             Text(text = report.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(text = report.description, fontSize = 14.sp, maxLines = 3, lineHeight = 20.sp)
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Açıklama Metni (Düzenlenebilir Alan)
+            if (isEditing) {
+                Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = editableDescription,
+                        onValueChange = { editableDescription = it },
+                        label = { Text("Açıklama") },
+                        modifier = Modifier.weight(1f),
+                        maxLines = 5,
+                        minLines = 3
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    // KAYDET butonu
+                    IconButton(
+                        onClick = {
+                            onUpdateDescription(editableDescription)
+                            isEditing = false
+                        },
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = "Kaydet", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = report.description,
+                        fontSize = 14.sp,
+                        maxLines = 3,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // DÜZENLE butonu
+                    IconButton(onClick = { isEditing = true }) {
+                        Icon(Icons.Outlined.Edit, contentDescription = "Düzenle", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
             Divider(color = Color.Gray.copy(alpha = 0.2f))
