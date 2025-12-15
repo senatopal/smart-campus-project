@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.arslan.shsna.data.AppDatabase
 import com.arslan.shsna.data.entity.ReportEntity
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 import com.arslan.shsna.ui.NotificationHelper
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.LocalContentColor // CompositionLocalProvider için gerekli
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +88,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .padding(top = 16.dp), // TopAppBar altından boşluk
+                    .padding(top = 16.dp),
                 shape = MaterialTheme.shapes.medium,
                 elevation = ButtonDefaults.buttonElevation(8.dp)
             ) {
@@ -142,6 +144,20 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                     db.reportDao().updateReport(updatedReport)
                                 }
                                 Toast.makeText(context, "Açıklama güncellendi.", Toast.LENGTH_SHORT).show()
+                            },
+                            onMarkAsInappropriate = {
+                                // Uygunsuz olarak işaretleme mantığı
+                                val newStatus = "UYGUNSUZ"
+                                scope.launch(Dispatchers.IO) {
+                                    val updatedReport = report.copy(status = newStatus)
+                                    db.reportDao().updateReport(updatedReport)
+                                }
+                                NotificationHelper.showNotification(
+                                    context,
+                                    "Bildirim İşaretlendi: ${report.title}",
+                                    "Bu bildirim uygunsuz içerik nedeniyle '$newStatus' olarak işaretlendi."
+                                )
+                                Toast.makeText(context, "Bildirim '$newStatus' olarak işaretlendi.", Toast.LENGTH_SHORT).show()
                             }
                         )
                     }
@@ -213,21 +229,27 @@ fun AdminReportCard(
     report: ReportEntity,
     onStatusChange: (String) -> Unit,
     onDeleteClick: () -> Unit,
-    onUpdateDescription: (String) -> Unit // Yeni lambda
+    onUpdateDescription: (String) -> Unit,
+    onMarkAsInappropriate: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) } // Dropdown menü kontrolü
     var isEditing by remember { mutableStateOf(false) } // Düzenleme modu kontrolü
-    var editableDescription by remember { mutableStateOf(report.description) } // Düzenlenebilir açıklama
+    var editableDescription by remember(report.reportId) { mutableStateOf(report.description) }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(
+            containerColor = when (report.status) {
+                "UYGUNSUZ" -> Color(0xFFFBE4E7) // Uygunsuz için açık kırmızı arka plan
+                else -> MaterialTheme.colorScheme.surfaceVariant
+            }
+        ),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            // ÜST SATIR: TÜR ve SİLME BUTONU
+            // ÜST SATIR: TÜR ve EK İŞLEMLER
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -236,9 +258,9 @@ fun AdminReportCard(
                 // Tür Etiketi
                 Surface(
                     color = when (report.type) {
-                        "SAĞLIK" -> Color(0xFFFFEBEE) // Açık Kırmızı
-                        "GÜVENLİK" -> Color(0xFFE3F2FD) // Açık Mavi
-                        "TEKNİK" -> Color(0xFFFFECB3) // Açık Turuncu / Amber
+                        "SAĞLIK" -> Color(0xFFFFEBEE)
+                        "GÜVENLİK" -> Color(0xFFE3F2FD)
+                        "TEKNİK" -> Color(0xFFFFECB3)
                         else -> Color.White
                     },
                     shape = MaterialTheme.shapes.small
@@ -252,7 +274,7 @@ fun AdminReportCard(
                     )
                 }
 
-                // Silme İkonu (Sağ Üst Köşe)
+                // Silme İkonu
                 IconButton(onClick = onDeleteClick) {
                     Icon(
                         Icons.Default.Delete,
@@ -338,6 +360,7 @@ fun AdminReportCard(
                                     "AÇIK" -> Color.Red
                                     "İNCELENİYOR" -> Color(0xFFFFA500) // Turuncu
                                     "ÇÖZÜLDÜ" -> Color(0xFF4CAF50) // Yeşil
+                                    "UYGUNSUZ" -> Color(0xFF8B0000) // Koyu Kırmızı
                                     else -> Color.Gray
                                 },
                                 shape = androidx.compose.foundation.shape.CircleShape
@@ -378,6 +401,18 @@ fun AdminReportCard(
                                     expanded = false
                                 }
                             )
+
+                            Divider()
+                            CompositionLocalProvider(LocalContentColor provides Color.Red) {
+                                DropdownMenuItem(
+                                    text = { Text("❌  UYGUNSUZ OLARAK İŞARETLE", fontWeight = FontWeight.SemiBold) },
+                                    onClick = {
+                                        onMarkAsInappropriate()
+                                        expanded = false
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.ReportProblem, contentDescription = null) }
+                                )
+                            }
                         }
                     }
                 }
