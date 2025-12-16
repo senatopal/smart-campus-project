@@ -30,6 +30,7 @@ import java.util.*
 import com.arslan.shsna.ui.NotificationHelper
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.LocalContentColor
+import com.arslan.shsna.data.entity.NotificationEntity // Gerekli entity importu
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +38,10 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope()
+
+    // Veri erişimi için DAO'lar
+    val notificationDao = db.notificationDao()
+    val userDao = db.userDao()
 
     // Tüm raporların veritabanından çekilmesi
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
@@ -187,7 +192,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
             },
             text = {
                 Column {
-                    Text("Bu mesaj tüm kullanıcılara anlık bildirim olarak gönderilecektir.")
+                    Text("Bu mesaj tüm kullanıcılara anlık bildirim olarak gönderilecek ve uygulama içi bildirim paneline kaydedilecektir.")
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = emergencyMessage,
@@ -203,14 +208,50 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                 Button(
                     onClick = {
                         if (emergencyMessage.isNotEmpty()) {
+                            val messageToSend = emergencyMessage
 
+                            // 1. ANLIK PUSH BİLDİRİMİNİ GÖNDER (NotificationHelper)
                             NotificationHelper.showNotification(
                                 context,
                                 "🚨 ACİL DURUM",
-                                emergencyMessage
+                                messageToSend
                             )
-                            // Gerçek bir backend olmadığı için Toast ile simüle ediyoruz
-                            Toast.makeText(context, "🚨 ACİL DUYURU GÖNDERİLDİ: $emergencyMessage", Toast.LENGTH_LONG).show()
+
+                            // 2. VERİTABANINA TÜM KULLANICILAR İÇİN KAYIT EKLEME
+                            scope.launch(Dispatchers.IO) {
+
+                                val allUsers = userDao.getAllUsersOnce()
+                                val allUserIds = allUsers.map { it.userId }
+
+                                if (allUserIds.isEmpty()) {
+                                    // Hiç kullanıcı yoksa Toast mesajını UI thread'de göster
+                                    launch(Dispatchers.Main) {
+                                        Toast.makeText(context, "Veritabanında kayıtlı kullanıcı bulunamadı.", Toast.LENGTH_LONG).show()
+                                    }
+                                    return@launch
+                                }
+
+                                val newNotificationTime = System.currentTimeMillis()
+
+                                allUserIds.forEach { userId ->
+                                    val notification = NotificationEntity(
+                                        userId = userId, // Kullanıcının ID'si atanıyor
+                                        title = "🚨 ACİL DURUM DUYURUSU",
+                                        message = messageToSend,
+                                        type = "ACIL",
+                                        isRead = false,
+                                        createdAt = newNotificationTime,
+                                        reportId = null
+                                    )
+                                    notificationDao.insert(notification)
+                                }
+
+                                // Başarı Toast mesajını UI thread'de göster
+                                launch(Dispatchers.Main) {
+                                    Toast.makeText(context, "🚨 ACİL DUYURU GÖNDERİLDİ ve ${allUserIds.size} kullanıcıya kaydedildi.", Toast.LENGTH_LONG).show()
+                                }
+                            }
+
                             showEmergencyDialog = false
                             emergencyMessage = ""
                         } else {
@@ -230,6 +271,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
         )
     }
 
+    // --- SİLME ONAY PENCERESİ ---
     if (showDeleteConfirmationDialog && reportToDelete != null) {
         val report = reportToDelete!!
         AlertDialog(
@@ -265,7 +307,6 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
             }
         )
     }
-    // ------------------------------------------
 }
 
 // --- KART TASARIMI ---
