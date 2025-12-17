@@ -30,7 +30,7 @@ import java.util.*
 import com.arslan.shsna.ui.NotificationHelper
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.LocalContentColor
-import com.arslan.shsna.data.entity.NotificationEntity // Gerekli entity importu
+import com.arslan.shsna.data.entity.NotificationEntity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,14 +39,11 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
     val db = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope()
 
-    // Veri erişimi için DAO'lar
     val notificationDao = db.notificationDao()
     val userDao = db.userDao()
 
-    // Tüm raporların veritabanından çekilmesi
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
 
-    // Acil durum dialog kontrolü
     var showEmergencyDialog by remember { mutableStateOf(false) }
     var emergencyMessage by remember { mutableStateOf("") }
 
@@ -56,7 +53,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Yönetici Paneli", fontWeight = FontWeight.Bold) },
+                title = { Text("Yönetici Paneli", fontWeight = FontWeight.ExtraBold) }, // Ekstra kalın yaptık
                 navigationIcon = {
                     IconButton(onClick = { onNavigateBack() }) {
                         Icon(
@@ -88,21 +85,24 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
         ) {
-            // --- 1. ACİL DURUM BUTONU ---
+            // --- 1. ACİL DURUM BUTONU (Estetik İyileştirme: Daha vurgulu kırmızı ve gölge) ---
 
-            Button(
+            ElevatedButton(
                 onClick = { showEmergencyDialog = true },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Red.copy(alpha = 0.9f), // Hafif yumuşak kırmızı
+                    contentColor = Color.White
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
                     .padding(top = 16.dp),
                 shape = MaterialTheme.shapes.medium,
-                elevation = ButtonDefaults.buttonElevation(8.dp)
+                elevation = ButtonDefaults.elevatedButtonElevation(4.dp) // Daha modern bir gölge
             ) {
                 Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("ACİL DURUM YAYINLA", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("ACİL DURUM YAYINLA", fontWeight = FontWeight.Black, fontSize = 16.sp) // Siyah kalın yaptık
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -122,7 +122,6 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                         AdminReportCard(
                             report = report,
                             onStatusChange = { newStatus ->
-                                // Durum güncelleme mantığı
                                 scope.launch(Dispatchers.IO) {
                                     val updatedReport = report.copy(status = newStatus)
                                     db.reportDao().updateReport(updatedReport)
@@ -139,23 +138,19 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                 Toast.makeText(context, "Durum güncellendi: $newStatus", Toast.LENGTH_SHORT).show()
                             },
                             onDeleteClick = {
-                                // Silme mantığı
                                 scope.launch(Dispatchers.IO) {
                                     db.reportDao().deleteReport(report)
                                 }
                                 Toast.makeText(context, "Bildirim silindi.", Toast.LENGTH_SHORT).show()
                             },
                             onUpdateDescription = { newDescription ->
-                                // Açıklama güncelleme mantığı
                                 scope.launch(Dispatchers.IO) {
                                     val updatedReport = report.copy(description = newDescription)
                                     db.reportDao().updateReport(updatedReport)
                                 }
                                 Toast.makeText(context, "Açıklama güncellendi.", Toast.LENGTH_SHORT).show()
                             },
-                            // UYGUNSUZ İŞARETLEME VE SİLME DİYALOGUNU BAŞLATMA MANTIĞI
                             onMarkAsInappropriate = {
-                                // 1. Durumu "UYGUNSUZ" olarak güncelle
                                 val newStatus = "UYGUNSUZ"
                                 scope.launch(Dispatchers.IO) {
                                     val updatedReport = report.copy(status = newStatus)
@@ -168,7 +163,6 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                 )
                                 Toast.makeText(context, "Bildirim '$newStatus' olarak işaretlendi. Silme onayı bekleniyor.", Toast.LENGTH_SHORT).show()
 
-                                // 2. Silme onayı dialogunu tetikle
                                 reportToDelete = report
                                 showDeleteConfirmationDialog = true
                             }
@@ -179,20 +173,29 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
         }
     }
 
-    // --- ACİL DURUM POP-UP PENCERESİ ---
+    // --- ACİL DURUM POP-UP PENCERESİ (GÜNCELLENMİŞ VERSİYON) ---
     if (showEmergencyDialog) {
         AlertDialog(
             onDismissRequest = { showEmergencyDialog = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "ACİL DUYURU")
+                    Icon(
+                        Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error, // M3 Hata Rengi
+                        modifier = Modifier.size(36.dp) // İkonu büyüttük
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(text = "ACİL DURUM DUYURUSU", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 }
             },
             text = {
                 Column {
-                    Text("Bu mesaj tüm kullanıcılara anlık bildirim olarak gönderilecek ve uygulama içi bildirim paneline kaydedilecektir.")
+                    Text(
+                        "Bu mesaj tüm kullanıcılara anlık bildirim olarak gönderilecek ve uygulama içi bildirim paneline kaydedilecektir.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, // Daha yumuşak renk
+                        fontSize = 14.sp
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = emergencyMessage,
@@ -200,7 +203,11 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                         label = { Text("Duyuru Mesajı") },
                         placeholder = { Text("Örn: Kampüs ana giriş kapısı kapatılmıştır...") },
                         modifier = Modifier.fillMaxWidth(),
-                        maxLines = 3
+                        maxLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color.Red,
+                            cursorColor = Color.Red
+                        )
                     )
                 }
             },
@@ -210,21 +217,18 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                         if (emergencyMessage.isNotEmpty()) {
                             val messageToSend = emergencyMessage
 
-                            // 1. ANLIK PUSH BİLDİRİMİNİ GÖNDER (NotificationHelper)
                             NotificationHelper.showNotification(
                                 context,
                                 "🚨 ACİL DURUM",
                                 messageToSend
                             )
 
-                            // 2. VERİTABANINA TÜM KULLANICILAR İÇİN KAYIT EKLEME
                             scope.launch(Dispatchers.IO) {
 
                                 val allUsers = userDao.getAllUsersOnce()
                                 val allUserIds = allUsers.map { it.userId }
 
                                 if (allUserIds.isEmpty()) {
-                                    // Hiç kullanıcı yoksa Toast mesajını UI thread'de göster
                                     launch(Dispatchers.Main) {
                                         Toast.makeText(context, "Veritabanında kayıtlı kullanıcı bulunamadı.", Toast.LENGTH_LONG).show()
                                     }
@@ -235,10 +239,10 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
 
                                 allUserIds.forEach { userId ->
                                     val notification = NotificationEntity(
-                                        userId = userId, // Kullanıcının ID'si atanıyor
+                                        userId = userId,
                                         title = "🚨 ACİL DURUM DUYURUSU",
                                         message = messageToSend,
-                                        type = "ACIL",
+                                        type = "ACIL", // Hata düzeltildi: 'type' eklendi
                                         isRead = false,
                                         createdAt = newNotificationTime,
                                         reportId = null
@@ -246,7 +250,6 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                                     notificationDao.insert(notification)
                                 }
 
-                                // Başarı Toast mesajını UI thread'de göster
                                 launch(Dispatchers.Main) {
                                     Toast.makeText(context, "🚨 ACİL DUYURU GÖNDERİLDİ ve ${allUserIds.size} kullanıcıya kaydedildi.", Toast.LENGTH_LONG).show()
                                 }
@@ -260,7 +263,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) {
-                    Text("GÖNDER")
+                    Text("GÖNDER", color = Color.White)
                 }
             },
             dismissButton = {
@@ -271,7 +274,6 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
         )
     }
 
-    // --- SİLME ONAY PENCERESİ ---
     if (showDeleteConfirmationDialog && reportToDelete != null) {
         val report = reportToDelete!!
         AlertDialog(
@@ -291,9 +293,9 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                         showDeleteConfirmationDialog = false
                         reportToDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) // M3 hata rengi
                 ) {
-                    Text("Evet, Sil", color = Color.White)
+                    Text("Evet, Sil", color = MaterialTheme.colorScheme.onError)
                 }
             },
             dismissButton = {
@@ -318,8 +320,8 @@ fun AdminReportCard(
     onUpdateDescription: (String) -> Unit,
     onMarkAsInappropriate: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) } // Dropdown menü kontrolü
-    var isEditing by remember { mutableStateOf(false) } // Düzenleme modu kontrolü
+    var expanded by remember { mutableStateOf(false) }
+    var isEditing by remember { mutableStateOf(false) }
     var editableDescription by remember(report.reportId) { mutableStateOf(report.description) }
 
     Card(
@@ -328,7 +330,7 @@ fun AdminReportCard(
             .padding(vertical = 6.dp),
         colors = CardDefaults.cardColors(
             containerColor = when (report.status) {
-                "UYGUNSUZ" -> Color(0xFFFBE4E7) // Uygunsuz için açık kırmızı arka plan
+                "UYGUNSUZ" -> MaterialTheme.colorScheme.errorContainer // M3 Uygunsuz/Hata arka planı
                 else -> MaterialTheme.colorScheme.surfaceVariant
             }
         ),
@@ -343,6 +345,7 @@ fun AdminReportCard(
             ) {
                 // Tür Etiketi
                 Surface(
+                    // Renkleri M3'ün ikincil konteyner renklerine yaklaştırdık
                     color = when (report.type) {
                         "SAĞLIK" -> Color(0xFFFFEBEE)
                         "GÜVENLİK" -> Color(0xFFE3F2FD)
@@ -438,20 +441,17 @@ fun AdminReportCard(
                 // Durum Değiştirme Alanı
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Mevcut Durumu Gösteren Renkli Nokta
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(
-                                color = when (report.status) {
-                                    "AÇIK" -> Color.Red
-                                    "İNCELENİYOR" -> Color(0xFFFFA500) // Turuncu
-                                    "ÇÖZÜLDÜ" -> Color(0xFF4CAF50) // Yeşil
-                                    "UYGUNSUZ" -> Color(0xFF8B0000) // Koyu Kırmızı
-                                    else -> Color.Gray
-                                },
-                                shape = androidx.compose.foundation.shape.CircleShape
-                            )
-                    )
+                    Surface(
+                        modifier = Modifier.size(10.dp),
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = when (report.status) {
+                            "AÇIK" -> Color.Red
+                            "İNCELENİYOR" -> Color(0xFFFFA500)
+                            "ÇÖZÜLDÜ" -> Color(0xFF4CAF50)
+                            "UYGUNSUZ" -> Color(0xFF8B0000)
+                            else -> Color.Gray
+                        }
+                    ) {}
                     Spacer(modifier = Modifier.width(6.dp))
 
                     // Açılır Menü Butonu
@@ -493,7 +493,7 @@ fun AdminReportCard(
                                 DropdownMenuItem(
                                     text = { Text("❌  UYGUNSUZ OLARAK İŞARETLE", fontWeight = FontWeight.SemiBold) },
                                     onClick = {
-                                        onMarkAsInappropriate() // Bu çağrı, üstteki AlertDialog'u tetikleyecek.
+                                        onMarkAsInappropriate()
                                         expanded = false
                                     },
                                     leadingIcon = { Icon(Icons.Default.ReportProblem, contentDescription = null) }

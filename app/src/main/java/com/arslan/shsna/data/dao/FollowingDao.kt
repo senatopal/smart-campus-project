@@ -23,4 +23,7 @@ interface FollowingDao {
 
     @Query("SELECT user_id FROM followings WHERE report_id = :reportId")
     suspend fun getFollowersForReport(reportId: Int): List<Int>
+
+    @Query("SELECT user_id FROM followings WHERE report_id = :reportId")
+    suspend fun getFollowersOfReport(reportId: Int): List<Int>
 }
