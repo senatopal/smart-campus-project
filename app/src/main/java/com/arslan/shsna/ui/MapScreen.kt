@@ -40,14 +40,17 @@ import java.text.SimpleDateFormat
 import java.util.*
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.content.ContextCompat
+import com.arslan.shsna.SessionManager
 
 @Composable
 fun MapScreen(
     onNavigateToDetail: (Int) -> Unit,
     onBack: () -> Unit = {}
 ) {
+    // db tanımının hemen altına ekle
     val context = LocalContext.current
     val db = AppDatabase.getDatabase(context)
+    val isAdminUser = remember { com.arslan.shsna.SessionManager.isAdmin(context) }
 
     var hasLocationPermission by remember { mutableStateOf(false) }
     var userLocation by remember { mutableStateOf<GeoPoint?>(null) }
@@ -92,6 +95,12 @@ fun MapScreen(
     }
 
     val reports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
+    val visibleReports = reports.filter { report ->
+        // KURAL: Admin her şeyi görür, normal kullanıcı sadece "Onaylanmış"ları görür
+        val isApproved = report.status != "AÇIK" && report.status != "UYGUNSUZ"
+        if (isAdminUser) true else isApproved
+    }
+
     var selectedReport by remember { mutableStateOf<ReportEntity?>(null) }
     var mapView by remember { mutableStateOf<MapView?>(null) }
     val fabBottomPadding = 72.dp 
@@ -170,6 +179,29 @@ fun MapScreen(
                     }
                     map.overlays.add(marker)
                 }
+                 visibleReports.filter { it.latitude != 0.0 }.forEach { report ->
+                     val marker = Marker(map)
+                     marker.position = GeoPoint(report.latitude, report.longitude)
+                     marker.title = report.title
+
+                     // Admin'e raporun durumunu da gösterelim (Opsiyonel)
+                     marker.subDescription = if (isAdminUser) "[${report.status}] ${report.type}" else report.type
+
+                     val resId = markerResForType(report.type)
+                     val tintColor = markerTintColorForType(report.type)
+
+                     // Eğer rapor AÇIK durumdaysa admin haritasında biraz daha soluk veya farklı görünebilir
+                     val alphaTint = if (report.status == "AÇIK") 0.6f else 1.0f
+
+                     marker.icon = createCircularMarkerBitmapDrawable(context, resId, tintColor, sizeDp = 64)
+                     marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+
+                     marker.setOnMarkerClickListener { _, _ ->
+                         selectedReport = report
+                         true
+                     }
+                     map.overlays.add(marker)
+                 }
 
                 map.invalidate()
             }
@@ -280,14 +312,19 @@ fun MapScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = when(item.status) {
+                                "AÇIK" -> Color.Red.copy(alpha = 0.1f)
+                                "İNCELENİYOR" -> Color(0xFFFFA500).copy(alpha = 0.1f)
+                                "ÇÖZÜLDÜ" -> Color(0xFF4CAF50).copy(alpha = 0.1f)
+                                else -> MaterialTheme.colorScheme.primaryContainer
+                            },
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = item.type,
+                                text = if (isAdminUser) "${item.status} | ${item.type}" else item.type,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = if (item.status == "AÇIK") Color.Red else MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                         TextButton(onClick = { selectedReport = null }) {

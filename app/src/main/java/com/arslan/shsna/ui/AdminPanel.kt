@@ -42,7 +42,13 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
     val notificationDao = db.notificationDao()
     val userDao = db.userDao()
 
+
     val allReports by db.reportDao().getAllReports().collectAsState(initial = emptyList())
+    var selectedTabIndex by remember { mutableStateOf(0) }
+    val tabs = listOf("Onay Bekleyenler", "Onaylananlar")
+
+    val pendingReports = allReports.filter { it.status == "AÇIK" }
+    val approvedReports = allReports.filter { it.status == "İNCELENİYOR" || it.status == "ÇÖZÜLDÜ" || it.status == "UYGUNSUZ" }
 
     var showEmergencyDialog by remember { mutableStateOf(false) }
     var emergencyMessage by remember { mutableStateOf("") }
@@ -51,6 +57,7 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
     var reportToDelete by remember { mutableStateOf<ReportEntity?>(null) }
 
     Scaffold(
+
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Yönetici Paneli", fontWeight = FontWeight.ExtraBold) }, // Ekstra kalın yaptık
@@ -77,97 +84,114 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
+            TabRow(selectedTabIndex = selectedTabIndex) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTabIndex == index,
+                        onClick = { selectedTabIndex = index },
+                        text = {
+                            Text(
+                                text = if (index == 0) "$title (${pendingReports.size})" else title,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    )
+                }
+            }
         }
     ) { paddingValues ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
         ) {
-            // --- 1. ACİL DURUM BUTONU (Estetik İyileştirme: Daha vurgulu kırmızı ve gölge) ---
+            // --- 1. ÜST SABİT KISIM (Kartlar ve Buton) ---
+            item {
+                // İstatistik Kartları
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatusSummaryCard("Bekleyen", pendingReports.size, Color.Red, Modifier.weight(1f))
+                    StatusSummaryCard("İşlemde", allReports.count { it.status == "İNCELENİYOR" }, Color(0xFFFFA500), Modifier.weight(1f))
+                    StatusSummaryCard("Çözüldü", allReports.count { it.status == "ÇÖZÜLDÜ" }, Color(0xFF4CAF50), Modifier.weight(1f))
+                }
 
-            ElevatedButton(
-                onClick = { showEmergencyDialog = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Red.copy(alpha = 0.9f), // Hafif yumuşak kırmızı
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(top = 16.dp),
-                shape = MaterialTheme.shapes.medium,
-                elevation = ButtonDefaults.elevatedButtonElevation(4.dp) // Daha modern bir gölge
-            ) {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("ACİL DURUM YAYINLA", fontWeight = FontWeight.Black, fontSize = 16.sp) // Siyah kalın yaptık
+                // Acil Durum Butonu
+                ElevatedButton(
+                    onClick = { showEmergencyDialog = true },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Red.copy(alpha = 0.9f),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(top = 8.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    elevation = ButtonDefaults.elevatedButtonElevation(4.dp)
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("ACİL DURUM YAYINLA", fontWeight = FontWeight.Black, fontSize = 16.sp)
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Başlık
+                val currentReportsSize = if (selectedTabIndex == 0) pendingReports.size else approvedReports.size
+                Text("Yönetim Listesi ($currentReportsSize)", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-            Text("Yönetim Listesi (${allReports.size})", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
+            // --- 2. RAPOR LİSTESİ ---
+            val reportsToShow = if (selectedTabIndex == 0) pendingReports else approvedReports
 
-            // --- 2. BİLDİRİM LİSTESİ ---
-            if (allReports.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Şu an yönetilecek bir bildirim yok.", color = Color.Gray)
+            if (reportsToShow.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillParentMaxSize()
+                            .padding(bottom = 100.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Şu an yönetilecek bir bildirim yok.", color = Color.Gray)
+                    }
                 }
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
-                    items(allReports) { report ->
-                        AdminReportCard(
-                            report = report,
-                            onStatusChange = { newStatus ->
-                                scope.launch(Dispatchers.IO) {
-                                    val updatedReport = report.copy(status = newStatus)
-                                    db.reportDao().updateReport(updatedReport)
-                                    val notifRepo = com.arslan.shsna.data.repository.NotificationsRepository(
-                                        db.notificationDao(), db.userDao(), db.followingDao(), db.notificationPreferenceDao()
-                                    )
-                                    notifRepo.notifyFollowersOfReport(report.reportId, "Bildirim Güncellendi: ${report.title}", "Bildirimin durumu '$newStatus' olarak değiştirildi.")
-                                }
-                                NotificationHelper.showNotification(
-                                    context,
-                                    "Durum Güncellendi: ${report.title}",
-                                    "Bildirimin durumu '$newStatus' olarak değiştirildi."
+                items(reportsToShow) { report ->
+                    AdminReportCard(
+                        report = report,
+                        onStatusChange = { newStatus ->
+                            scope.launch(Dispatchers.IO) {
+                                val updatedReport = report.copy(status = newStatus)
+                                db.reportDao().updateReport(updatedReport)
+                                val notifRepo = com.arslan.shsna.data.repository.NotificationsRepository(
+                                    db.notificationDao(), db.userDao(), db.followingDao(), db.notificationPreferenceDao()
                                 )
-                                Toast.makeText(context, "Durum güncellendi: $newStatus", Toast.LENGTH_SHORT).show()
-                            },
-                            onDeleteClick = {
-                                scope.launch(Dispatchers.IO) {
-                                    db.reportDao().deleteReport(report)
-                                }
-                                Toast.makeText(context, "Bildirim silindi.", Toast.LENGTH_SHORT).show()
-                            },
-                            onUpdateDescription = { newDescription ->
-                                scope.launch(Dispatchers.IO) {
-                                    val updatedReport = report.copy(description = newDescription)
-                                    db.reportDao().updateReport(updatedReport)
-                                }
-                                Toast.makeText(context, "Açıklama güncellendi.", Toast.LENGTH_SHORT).show()
-                            },
-                            onMarkAsInappropriate = {
-                                val newStatus = "UYGUNSUZ"
-                                scope.launch(Dispatchers.IO) {
-                                    val updatedReport = report.copy(status = newStatus)
-                                    db.reportDao().updateReport(updatedReport)
-                                }
-                                NotificationHelper.showNotification(
-                                    context,
-                                    "Bildirim İşaretlendi: ${report.title}",
-                                    "Bu bildirim uygunsuz içerik nedeniyle '$newStatus' olarak işaretlendi."
-                                )
-                                Toast.makeText(context, "Bildirim '$newStatus' olarak işaretlendi. Silme onayı bekleniyor.", Toast.LENGTH_SHORT).show()
-
-                                reportToDelete = report
-                                showDeleteConfirmationDialog = true
+                                notifRepo.notifyFollowersOfReport(report.reportId, "Bildirim Güncellendi: ${report.title}", "Bildirimin durumu '$newStatus' olarak değiştirildi.")
                             }
-                        )
-                    }
+                            NotificationHelper.showNotification(context, "Durum Güncellendi: ${report.title}", "Bildirimin durumu '$newStatus' olarak değiştirildi.")
+                            Toast.makeText(context, "Durum güncellendi: $newStatus", Toast.LENGTH_SHORT).show()
+                        },
+                        onDeleteClick = {
+                            scope.launch(Dispatchers.IO) { db.reportDao().deleteReport(report) }
+                            Toast.makeText(context, "Bildirim silindi.", Toast.LENGTH_SHORT).show()
+                        },
+                        onUpdateDescription = { newDescription ->
+                            scope.launch(Dispatchers.IO) { db.reportDao().updateReport(report.copy(description = newDescription)) }
+                            Toast.makeText(context, "Açıklama güncellendi.", Toast.LENGTH_SHORT).show()
+                        },
+                        onMarkAsInappropriate = {
+                            val newStatus = "UYGUNSUZ"
+                            scope.launch(Dispatchers.IO) { db.reportDao().updateReport(report.copy(status = newStatus)) }
+                            NotificationHelper.showNotification(context, "Bildirim İşaretlendi: ${report.title}", "Bu bildirim uygunsuz içerik nedeniyle '$newStatus' olarak işaretlendi.")
+                            reportToDelete = report
+                            showDeleteConfirmationDialog = true
+                        }
+                    )
                 }
             }
         }
@@ -312,6 +336,22 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
 }
 
 // --- KART TASARIMI ---
+@Composable
+fun StatusSummaryCard(label: String, count: Int, color: Color, modifier: Modifier) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.5f))
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(text = count.toString(), fontWeight = FontWeight.Black, fontSize = 18.sp, color = color)
+            Text(text = label, fontSize = 10.sp, color = Color.DarkGray)
+        }
+    }
+}
 @Composable
 fun AdminReportCard(
     report: ReportEntity,

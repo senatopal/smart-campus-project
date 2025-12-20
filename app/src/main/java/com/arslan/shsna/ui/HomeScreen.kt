@@ -42,7 +42,7 @@ fun HomeScreen(
 
     // read admin flag from SessionManager
     val isAdminUser = remember { SessionManager.isAdmin(context) }
-    val scope = rememberCoroutineScope() // Drawer'ı açıp kapatmak için gerekli
+    val scope = rememberCoroutineScope() // Drawer'ı açıp kapatmak için
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed) // Drawer durumu
 
     // ekranlar arası geçişlerde Drawer'ın kapalı olmasını sağlamak için yardımcı fonksiyon
@@ -75,19 +75,27 @@ fun HomeScreen(
     // 3. Listeyi filtreleme
     val filteredReports = if (selectedType == "TAKİP") {
         followedReports.filter { report ->
+            // KURAL: Eğer kullanıcı admin değilse, sadece onaylanmış (AÇIK olmayan) raporları görsün
+            val isApproved = report.status != "AÇIK" && report.status != "UYGUNSUZ"
+            val canSee = if (isAdminUser) true else isApproved
+
             val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
                     report.description.contains(searchQuery, ignoreCase = true)
             val matchesStatus = if (selectedStatus == "Tümü") true else report.status == selectedStatus
-            matchesSearch && matchesStatus
+
+            canSee && matchesSearch && matchesStatus
         }
     } else {
         allReports.filter { report ->
+            val isApproved = report.status != "AÇIK" && report.status != "UYGUNSUZ"
+            val canSee = if (isAdminUser) true else isApproved
+
             val matchesSearch = report.title.contains(searchQuery, ignoreCase = true) ||
                     report.description.contains(searchQuery, ignoreCase = true)
             val matchesType = if (selectedType == "Tümü") true else report.type == selectedType
             val matchesStatus = if (selectedStatus == "Tümü") true else report.status == selectedStatus
 
-            matchesSearch && matchesType && matchesStatus
+            canSee && matchesSearch && matchesType && matchesStatus
         }
     }
 
@@ -179,7 +187,6 @@ fun HomeScreen(
                     },
                     actions = {
                         if (isAdminUser) {
-                            // drawer'ı kapatıp sonra admin paneline git
                             IconButton(onClick = { navigateWithDrawerClosed { onNavigateToAdmin() } }) {
                                 Icon(
                                     Icons.Default.Settings,
