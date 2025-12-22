@@ -193,6 +193,35 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                             NotificationHelper.showNotification(context, "Bildirim İşaretlendi: ${report.title}", "Bu bildirim uygunsuz içerik nedeniyle '$newStatus' olarak işaretlendi.")
                             reportToDelete = report
                             showDeleteConfirmationDialog = true
+                        },
+                        onApprove = {
+                            val newStatus = "İNCELENİYOR"
+                            scope.launch(Dispatchers.IO) {
+                                val updatedReport = report.copy(status = newStatus)
+                                db.reportDao().updateReport(updatedReport)
+
+                                // Bildirimi tüm kullanıcılara gönder
+                                val allUsers = userDao.getAllUsersOnce()
+                                val allUserIds = allUsers.map { it.userId }
+
+                                if (allUserIds.isNotEmpty()) {
+                                    val newNotificationTime = System.currentTimeMillis()
+                                    allUserIds.forEach { userId ->
+                                        val notification = NotificationEntity(
+                                            userId = userId,
+                                            title = "Yeni Bildirim Onaylandı: ${report.title}",
+                                            message = "Bir bildirim onaylandı ve artık tüm kullanıcılara görünür: ${report.description}",
+                                            type = "BILDIRIM",
+                                            isRead = false,
+                                            createdAt = newNotificationTime,
+                                            reportId = report.reportId
+                                        )
+                                        notificationDao.insert(notification)
+                                    }
+                                }
+                            }
+                            NotificationHelper.showNotification(context, "Bildirim Onaylandı: ${report.title}", "Bu bildirim artık tüm kullanıcılara görünür.")
+                            Toast.makeText(context, "Bildirim onaylandı ve tüm kullanıcılara yayınlandı.", Toast.LENGTH_SHORT).show()
                         }
                     )
                 }
@@ -361,7 +390,8 @@ fun AdminReportCard(
     onStatusChange: (String) -> Unit,
     onDeleteClick: () -> Unit,
     onUpdateDescription: (String) -> Unit,
-    onMarkAsInappropriate: () -> Unit
+    onMarkAsInappropriate: () -> Unit,
+    onApprove: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     var isEditing by remember { mutableStateOf(false) }
@@ -480,6 +510,17 @@ fun AdminReportCard(
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
+
+                // Onayla Butonu (sadece AÇIK durum için)
+                if (report.status == "AÇIK") {
+                    Button(
+                        onClick = onApprove,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) {
+                        Text("Onayla", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
 
                 // Durum Değiştirme Alanı
                 Row(verticalAlignment = Alignment.CenterVertically) {
