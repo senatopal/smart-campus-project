@@ -84,20 +84,6 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
-            TabRow(selectedTabIndex = selectedTabIndex) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = {
-                            Text(
-                                text = if (index == 0) "$title (${pendingReports.size})" else title,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    )
-                }
-            }
         }
     ) { paddingValues ->
         LazyColumn(
@@ -107,6 +93,23 @@ fun AdminPanelScreen(onNavigateToUsers: () -> Unit = {}, onNavigateBack: () -> U
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
+            // Sticky TabRow
+            stickyHeader {
+                TabRow(selectedTabIndex = selectedTabIndex) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTabIndex == index,
+                            onClick = { selectedTabIndex = index },
+                            text = {
+                                Text(
+                                    text = if (index == 0) "$title (${pendingReports.size})" else title,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        )
+                    }
+                }
+            }
             // --- 1. ÜST SABİT KISIM (Kartlar ve Buton) ---
             item {
                 // İstatistik Kartları
